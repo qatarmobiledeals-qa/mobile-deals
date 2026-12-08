@@ -61,6 +61,55 @@ export const generateProductWhatsAppUrl = ({
   return `https://wa.me/${number}?text=${encodeURIComponent(message)}`;
 };
 
+export const generatePreorderWhatsAppUrl = ({
+  storeNumber = "+97455000000",
+  productName,
+  variantName,
+  price,
+  quantity = 1,
+  currency = "QAR",
+  locale = "en",
+}: {
+  storeNumber?: string;
+  productName: string;
+  variantName?: string | null;
+  price: number;
+  quantity?: number;
+  currency?: string;
+  locale?: string;
+}): string => {
+  const number = formatWhatsAppNumber(storeNumber);
+  const isArabic = locale === "ar";
+  const formattedPrice = formatPrice(price, isArabic ? "ar" : "en", currency);
+
+  const lines = isArabic
+    ? [
+        "مرحباً موبايل ديلز 👋",
+        "",
+        "أود *الطلب المسبق (Pre-Order)* والاستفسار عن المنتج التالي:",
+        `المنتج: *${productName}*`,
+        variantName ? `الخيار: ${variantName}` : null,
+        `السعر: ${formattedPrice}`,
+        `الكمية: ${quantity}`,
+        "",
+        "يرجى تزويدي بموعد التوفر المتوقع وتفاصيل الطلب المسبق في قطر.",
+      ]
+    : [
+        "Hello Mobile Deals 👋",
+        "",
+        "I would like to *Pre-Order* and enquire about the following product:",
+        `Product: *${productName}*`,
+        variantName ? `Variant: ${variantName}` : null,
+        `Price: ${currency} ${price.toLocaleString()}`,
+        `Quantity: ${quantity}`,
+        "",
+        "Please let me know the expected arrival date and pre-order details in Qatar.",
+      ];
+
+  const message = lines.filter((line) => line !== null).join("\n");
+  return `https://wa.me/${number}?text=${encodeURIComponent(message)}`;
+};
+
 export const generateCartWhatsAppUrl = ({
   storeNumber = "+97455000000",
   items,

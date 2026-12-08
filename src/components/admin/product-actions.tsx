@@ -5,16 +5,19 @@ import { useRouter } from "next/navigation";
 import {
   deleteProductAction,
   toggleProductActiveAction,
+  toggleProductPreorderAction,
 } from "@/app/actions/admin";
-import { Trash2, CheckCircle2, XCircle, Loader2 } from "lucide-react";
+import { Trash2, CheckCircle2, XCircle, Loader2, Clock } from "lucide-react";
 
 interface ProductActionsProps {
   id?: string;
   productId?: string;
   slug?: string;
   isActive: boolean;
+  isPreorder?: boolean;
   productName?: string;
   onToggleSuccess?: (newStatus: boolean) => void;
+  onPreorderToggleSuccess?: (newPreorder: boolean, specifications: Record<string, string>) => void;
   onDeleteSuccess?: (id: string) => void;
 }
 
@@ -22,8 +25,10 @@ export function ProductActions({
   id,
   productId,
   isActive,
+  isPreorder = false,
   productName,
   onToggleSuccess,
+  onPreorderToggleSuccess,
   onDeleteSuccess,
 }: ProductActionsProps) {
   const targetId = id || productId || "";
@@ -36,6 +41,19 @@ export function ProductActions({
     const res = await toggleProductActiveAction(targetId, isActive);
     if (res.success) {
       if (onToggleSuccess) onToggleSuccess(!isActive);
+      router.refresh();
+    }
+    setLoading(false);
+  };
+
+  const handleTogglePreorder = async () => {
+    if (!targetId) return;
+    setLoading(true);
+    const res = await toggleProductPreorderAction(targetId);
+    if (res.success && typeof res.isPreorder === "boolean") {
+      if (onPreorderToggleSuccess) {
+        onPreorderToggleSuccess(res.isPreorder, (res.specifications || {}) as Record<string, string>);
+      }
       router.refresh();
     }
     setLoading(false);
@@ -61,6 +79,21 @@ export function ProductActions({
 
   return (
     <div className="flex items-center justify-end gap-1.5">
+      <button
+        type="button"
+        onClick={handleTogglePreorder}
+        disabled={loading}
+        className={`px-2 py-1 rounded-lg border text-[10px] font-bold inline-flex items-center gap-1 transition-colors cursor-pointer ${
+          isPreorder
+            ? "bg-[#C8102E] border-[#C8102E] text-white hover:bg-[#a50d26]"
+            : "bg-neutral-800/80 border-neutral-700 text-neutral-400 hover:text-white hover:bg-neutral-700"
+        }`}
+        title={isPreorder ? "Disable Pre-Order mode (back to normal)" : "Enable Pre-Order mode (WhatsApp button)"}
+      >
+        <Clock className="w-3 h-3" />
+        <span>Pre-Order</span>
+      </button>
+
       <button
         type="button"
         onClick={handleToggle}

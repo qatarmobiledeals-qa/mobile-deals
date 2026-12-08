@@ -30,10 +30,11 @@ import {
   Gift,
   Tag,
   Loader2,
+  Clock,
 } from "lucide-react";
 
 // Keys stored in specifications JSON that are internal (not user-facing specs)
-const INTERNAL_SPEC_KEYS = new Set(["gift_enabled", "gift_image"]);
+const INTERNAL_SPEC_KEYS = new Set(["gift_enabled", "gift_image", "is_preorder"]);
 
 interface ProductFormProps {
   product?: Product;
@@ -96,6 +97,7 @@ export function ProductForm({
   const [isFeatured, setIsFeatured] = useState(false);
   const [isBestSeller, setIsBestSeller] = useState(false);
   const [isNewArrival, setIsNewArrival] = useState(false);
+  const [isPreorder, setIsPreorder] = useState(false);
   const [dealEndsAt, setDealEndsAt] = useState("");
   const [isActive, setIsActive] = useState(true);
 
@@ -181,6 +183,7 @@ export function ProductForm({
       setIsFeatured(product.is_featured ?? false);
       setIsBestSeller(product.is_best_seller ?? false);
       setIsNewArrival(product.is_new_arrival ?? false);
+      setIsPreorder(product.specifications?.is_preorder === "true");
       setDealEndsAt(product.deal_ends_at ? product.deal_ends_at.slice(0, 16) : "");
       setIsActive(product.is_active ?? true);
 
@@ -239,6 +242,7 @@ export function ProductForm({
       setIsFeatured(false);
       setIsBestSeller(false);
       setIsNewArrival(false);
+      setIsPreorder(false);
       setDealEndsAt("");
       setIsActive(true);
       setImages([{ image_url: "", cloudinary_public_id: null, is_primary: true }]);
@@ -445,6 +449,10 @@ export function ProductForm({
 
       if (giftEnabled) {
         finalSpecifications["gift_enabled"] = "true";
+      }
+
+      if (isPreorder) {
+        finalSpecifications["is_preorder"] = "true";
       }
 
       // Build finalSpecificationsAr from specRowsAr
@@ -1625,6 +1633,31 @@ export function ProductForm({
                         6. Storefront Visibility &amp; Deals
                       </h3>
                     </div>
+
+                    {/* Pre-Order Mode Toggle */}
+                    <label
+                      className={`flex items-start gap-3 p-3.5 rounded-xl border cursor-pointer transition-colors ${
+                        isPreorder
+                          ? "bg-[#C8102E]/15 border-[#C8102E]/50"
+                          : "bg-neutral-900 border-neutral-800 hover:border-neutral-700"
+                      }`}
+                    >
+                      <input
+                        type="checkbox"
+                        checked={isPreorder}
+                        onChange={(e) => setIsPreorder(e.target.checked)}
+                        className="w-4 h-4 accent-[#C8102E] rounded cursor-pointer mt-0.5"
+                      />
+                      <div>
+                        <span className="font-bold text-rose-400 text-xs flex items-center gap-1.5">
+                          <Clock className="w-3.5 h-3.5" />
+                          <span>Enable Pre-Order Mode (Direct WhatsApp Enquiry)</span>
+                        </span>
+                        <p className="text-[10px] text-neutral-400 mt-0.5 leading-relaxed">
+                          Shows a prominent red &quot;Pre-Order&quot; button that opens a direct WhatsApp pre-order enquiry for this product (even when stock is 0). Leave off for normal checkout.
+                        </p>
+                      </div>
+                    </label>
 
                     <div className="grid grid-cols-2 gap-3">
                       <label className="flex items-center gap-2 p-3 rounded-xl bg-neutral-900 border border-neutral-800 cursor-pointer hover:border-neutral-700 transition-colors">

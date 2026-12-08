@@ -140,9 +140,12 @@ export function resolveProductArabicReviewState(
     }
   }
 
-  // Check specifications
+  // Check specifications (ignoring internal metadata keys)
+  const INTERNAL_SPEC_KEYS = new Set(["gift_enabled", "gift_image", "is_preorder"]);
   if (data.specifications && typeof data.specifications === "object") {
-    const engSpecKeys = Object.keys(data.specifications).filter((k) => hasText(data.specifications?.[k]));
+    const engSpecKeys = Object.keys(data.specifications).filter(
+      (k) => !INTERNAL_SPEC_KEYS.has(k) && hasText(data.specifications?.[k])
+    );
     if (engSpecKeys.length > 0) {
       const arSpecs = data.specifications_ar || {};
       const allKeysTranslated = engSpecKeys.every((k) => hasText(arSpecs[k]));

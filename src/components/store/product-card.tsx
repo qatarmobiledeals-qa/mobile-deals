@@ -5,7 +5,7 @@ import { Link } from "@/i18n/navigation";
 import Image from "next/image";
 import { useLocale, useTranslations } from "next-intl";
 import { Product } from "@/types/database";
-import { Heart, ShoppingCart, Check, Gift } from "lucide-react";
+import { Heart, ShoppingCart, Check, Gift, Clock } from "lucide-react";
 import { useCart } from "@/hooks/use-cart";
 import { useWishlist } from "@/hooks/use-wishlist";
 import { getOptimizedImageUrl } from "@/lib/cloudinary";
@@ -37,6 +37,8 @@ export function ProductCard({ product, currency = "QAR", priority = false }: Pro
   const optimizedImgUrl = getOptimizedImageUrl(primaryImage, "card");
   const inWishlist = isInWishlist(product.id);
 
+  const isPreorder = product.specifications?.is_preorder === "true";
+
   // Free Gift Promotion Data
   const giftImage = product.specifications?.gift_image?.trim() || "";
   const giftName = resolved.displayFreeGift?.trim() || "";
@@ -53,9 +55,11 @@ export function ProductCard({ product, currency = "QAR", priority = false }: Pro
     (giftName && badgeLower === giftName.toLowerCase()) ||
     (giftName && badgeTextTrimmed && giftName.toLowerCase().includes(badgeLower));
 
-  let topBadge: { text: string; variant: "discount" | "deal" | "new" | "default" } | null = null;
+  let topBadge: { text: string; variant: "preorder" | "discount" | "deal" | "new" | "default" } | null = null;
 
-  if (product.is_today_deal) {
+  if (isPreorder) {
+    topBadge = { text: t("preOrder"), variant: "preorder" };
+  } else if (product.is_today_deal) {
     topBadge = { text: t("todayDeal"), variant: "deal" };
   } else if (product.is_best_deal) {
     topBadge = { text: t("bestDeal"), variant: "deal" };
@@ -113,7 +117,9 @@ export function ProductCard({ product, currency = "QAR", priority = false }: Pro
           {topBadge && (
             <span
               className={`absolute top-2 start-2 z-10 inline-flex items-center px-2 py-0.5 rounded-full text-[8px] sm:text-[9px] font-black tracking-wider uppercase shadow-sm ${
-                topBadge.variant === "discount"
+                topBadge.variant === "preorder"
+                  ? "bg-[#C8102E] text-white border border-[#C8102E]"
+                  : topBadge.variant === "discount"
                   ? "bg-rose-50 text-[#8A1538] border border-rose-200/80"
                   : topBadge.variant === "deal"
                   ? "bg-amber-50 text-amber-800 border border-amber-200/80"
@@ -216,33 +222,43 @@ export function ProductCard({ product, currency = "QAR", priority = false }: Pro
             )}
         </div>
 
-        {/* Add to Cart button */}
-        <button
-          type="button"
-          onClick={handleAddToCart}
-          disabled={product.stock <= 0}
-          className={`w-full py-2 sm:py-2.5 px-3 rounded-xl font-bold text-[11px] sm:text-xs flex items-center justify-center gap-1.5 transition-all shadow-sm ${
-            product.stock <= 0
-              ? "bg-neutral-200 text-neutral-400 cursor-not-allowed"
-              : added
-              ? "bg-emerald-700 text-white"
-              : "bg-[#8A1538] hover:bg-[#720e2c] text-white active:scale-[0.98] hover:shadow-md cursor-pointer"
-          }`}
-        >
-          {added ? (
-            <>
-              <Check className="w-3.5 h-3.5 text-emerald-100" />
-              <span>{t("added")}</span>
-            </>
-          ) : product.stock <= 0 ? (
-            <span>{t("outOfStock")}</span>
-          ) : (
-            <>
-              <ShoppingCart className="w-3.5 h-3.5 shrink-0" />
-              <span>{t("addToCart")}</span>
-            </>
-          )}
-        </button>
+        {/* Action button: Pre-Order link or Add to Cart */}
+        {isPreorder ? (
+          <Link
+            href={`/products/${product.slug}`}
+            className="w-full py-2 sm:py-2.5 px-3 rounded-xl font-bold text-[11px] sm:text-xs flex items-center justify-center gap-1.5 transition-all shadow-sm bg-[#C8102E] hover:bg-[#a50d26] text-white active:scale-[0.98] hover:shadow-md"
+          >
+            <Clock className="w-3.5 h-3.5 shrink-0" />
+            <span>{t("preOrder")}</span>
+          </Link>
+        ) : (
+          <button
+            type="button"
+            onClick={handleAddToCart}
+            disabled={product.stock <= 0}
+            className={`w-full py-2 sm:py-2.5 px-3 rounded-xl font-bold text-[11px] sm:text-xs flex items-center justify-center gap-1.5 transition-all shadow-sm ${
+              product.stock <= 0
+                ? "bg-neutral-200 text-neutral-400 cursor-not-allowed"
+                : added
+                ? "bg-emerald-700 text-white"
+                : "bg-[#8A1538] hover:bg-[#720e2c] text-white active:scale-[0.98] hover:shadow-md cursor-pointer"
+            }`}
+          >
+            {added ? (
+              <>
+                <Check className="w-3.5 h-3.5 text-emerald-100" />
+                <span>{t("added")}</span>
+              </>
+            ) : product.stock <= 0 ? (
+              <span>{t("outOfStock")}</span>
+            ) : (
+              <>
+                <ShoppingCart className="w-3.5 h-3.5 shrink-0" />
+                <span>{t("addToCart")}</span>
+              </>
+            )}
+          </button>
+        )}
       </div>
     </div>
   );

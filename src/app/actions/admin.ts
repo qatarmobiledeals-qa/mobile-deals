@@ -465,6 +465,59 @@ export async function toggleProductActiveAction(id: string, currentStatus: boole
   }
 }
 
+export async function toggleProductPreorderAction(id: string) {
+  try {
+    const session = await getAdminSession();
+    if (!session) {
+      return { success: false, error: "Unauthorized: Admin session required." };
+    }
+
+    const supabase = createAdminClient();
+    const { data: product, error: fetchErr } = await supabase
+      .from("products")
+      .select("slug, specifications, category:categories(slug)")
+      .eq("id", id)
+      .single();
+
+    if (fetchErr || !product) {
+      return { success: false, error: "Product not found." };
+    }
+
+    const existingSpecs =
+      product.specifications && typeof product.specifications === "object"
+        ? { ...(product.specifications as Record<string, string>) }
+        : {};
+    const nextPreorder = existingSpecs.is_preorder !== "true";
+
+    if (nextPreorder) {
+      existingSpecs.is_preorder = "true";
+    } else {
+      delete existingSpecs.is_preorder;
+    }
+
+    const { error } = await supabase
+      .from("products")
+      .update({
+        specifications: existingSpecs,
+        updated_at: new Date().toISOString(),
+      })
+      .eq("id", id);
+    if (error) throw error;
+
+    const categorySlug = extractCategorySlug(product);
+    revalidateStorefrontPaths([
+      "/",
+      "/shop",
+      ...(product.slug ? [`/products/${product.slug}`] : []),
+      ...(categorySlug ? [`/categories/${categorySlug}`] : []),
+    ]);
+    revalidatePath("/admin/products");
+    return { success: true, isPreorder: nextPreorder, specifications: existingSpecs };
+  } catch (err: unknown) {
+    return { success: false, error: (err as Error).message };
+  }
+}
+
 /* ======================================================================
    BRAND ACTIONS
    ====================================================================== */

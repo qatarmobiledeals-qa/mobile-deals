@@ -8,7 +8,7 @@ import { Product, ProductVariant } from "@/types/database";
 import { resolveProductContent } from "@/lib/i18n/content-resolver";
 import { formatPrice } from "@/lib/formatters";
 import { useCart } from "@/hooks/use-cart";
-import { generateProductWhatsAppUrl } from "@/lib/whatsapp";
+import { generateProductWhatsAppUrl, generatePreorderWhatsAppUrl } from "@/lib/whatsapp";
 import {
   ShoppingCart,
   Truck,
@@ -19,6 +19,7 @@ import {
   Plus,
   Check,
   AlertCircle,
+  Clock,
 } from "lucide-react";
 import { WhatsAppIcon } from "@/components/ui/whatsapp-icon";
 
@@ -54,12 +55,16 @@ export function ProductDetailsClient({
   const [quantity, setQuantity] = useState(1);
   const [addedToast, setAddedToast] = useState(false);
 
+  // Pre-order flag (default false for normal products)
+  const isPreorder = product.specifications?.is_preorder === "true";
+
   // Stock calculations for currently selected variant or main product
   const currentStock = resolvedSelectedVariant
     ? (resolvedSelectedVariant.stock ?? 0)
     : (product.stock ?? 0);
-  const isOutOfStock = currentStock <= 0;
-  const isLowStock = currentStock > 0 && currentStock <= 5;
+  const isOutOfStock = !isPreorder && currentStock <= 0;
+  const isLowStock = !isPreorder && currentStock > 0 && currentStock <= 5;
+  const maxOrderQuantity = isPreorder ? Math.max(10, currentStock) : currentStock;
 
   const currentPrice = resolvedSelectedVariant?.price ?? product.price;
   const comparePrice = resolvedSelectedVariant?.compare_at_price ?? product.compare_at_price;
@@ -126,7 +131,19 @@ export function ProductDetailsClient({
     resolvedSelectedVariant?.displayName ? ` (${resolvedSelectedVariant.displayName})` : ""
   }`;
 
-  const whatsAppUrl = isOutOfStock
+  const preorderWhatsAppUrl = generatePreorderWhatsAppUrl({
+    storeNumber: whatsappNumber,
+    productName: resolvedProduct.displayName,
+    variantName: resolvedSelectedVariant?.displayName,
+    price: currentPrice,
+    quantity: quantity,
+    currency: currency,
+    locale: locale,
+  });
+
+  const whatsAppUrl = isPreorder
+    ? preorderWhatsAppUrl
+    : isOutOfStock
     ? `https://wa.me/${whatsappNumber.replace(/\D/g, "")}?text=${encodeURIComponent(
         tProduct("stockEnquiryWhatsappMessage", { product: productEnquiryLabel })
       )}`
@@ -147,6 +164,12 @@ export function ProductDetailsClient({
         {resolvedProduct.displayBrandName && (
           <span className="px-2.5 py-1 bg-neutral-100 rounded-lg text-xs font-bold text-neutral-600 uppercase tracking-wider">
             {resolvedProduct.displayBrandName}
+          </span>
+        )}
+        {isPreorder && (
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-[#C8102E] text-white rounded-full text-xs font-black uppercase tracking-wider shadow-2xs">
+            <Clock className="w-3.5 h-3.5" />
+            {tProduct("preOrder")}
           </span>
         )}
         {isGiftEnabled && (
@@ -194,7 +217,12 @@ export function ProductDetailsClient({
 
         {/* Dynamic stock status */}
         <div className="shrink-0">
-          {isOutOfStock ? (
+          {isPreorder ? (
+            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-rose-50 border border-rose-200 text-[#C8102E] text-xs font-bold shadow-2xs">
+              <span className="w-2 h-2 rounded-full bg-[#C8102E] animate-pulse" />
+              <span>{tProduct("availableForPreOrder")}</span>
+            </span>
+          ) : isOutOfStock ? (
             <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold shadow-2xs">
               <span className="w-2 h-2 rounded-full bg-rose-500 animate-pulse" />
               <span>{tProduct("outOfStock")}</span>
@@ -229,7 +257,7 @@ export function ProductDetailsClient({
           <div className="flex flex-wrap gap-2.5">
             {resolvedVariants.map((variant) => {
               const isSelected = resolvedSelectedVariant?.id === variant.id;
-              const isVarOutOfStock = (variant.stock ?? 0) <= 0;
+              const isVarOutOfStock = !isPreorder && (variant.stock ?? 0) <= 0;
               return (
                 <button
                   key={variant.id}
@@ -251,7 +279,7 @@ export function ProductDetailsClient({
                   <span className={isVarOutOfStock ? "line-through opacity-75" : ""}>
                     {variant.displayName}
                   </span>
-                  {isVarOutOfStock ? (
+                  {isPreorder ? null : isVarOutOfStock ? (
                     <span className="text-[10px] font-bold uppercase tracking-wider text-rose-600 bg-rose-100 px-1.5 py-0.5 rounded">
                       {tProduct("outOfStock")}
                     </span>
@@ -269,106 +297,176 @@ export function ProductDetailsClient({
         </div>
       )}
 
-      {/* ── Quantity + Add to Cart — same row ── */}
-      <div className="space-y-2 w-full">
-        <div className="flex items-center justify-between">
-          <span className="text-xs font-bold uppercase text-neutral-500 tracking-wider">{tProduct("quantity")}</span>
-          {isOutOfStock ? (
-            <span className="text-xs font-bold text-rose-600">{tProduct("currentlyUnavailable")}</span>
-          ) : isLowStock ? (
-            <span className="text-xs font-semibold text-amber-700">{tProduct("maxAvailable", { count: currentStock })}</span>
-          ) : null}
-        </div>
-        <div className="flex items-center gap-2.5 sm:gap-3 w-full">
-          {/* Stepper */}
-          <div className={`flex items-center border border-neutral-200 rounded-xl bg-white overflow-hidden shadow-xs shrink-0 ${
-            isOutOfStock ? "opacity-50 pointer-events-none" : ""
-          }`}>
-            <button
-              type="button"
-              disabled={isOutOfStock || quantity <= 1}
-              onClick={() => setQuantity((q) => Math.max(1, q - 1))}
-              className="px-2.5 sm:px-3 py-2.5 text-neutral-600 hover:bg-neutral-100 transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
-              aria-label={tProduct("decreaseQuantity")}
-            >
-              <Minus className="w-3.5 h-3.5" />
-            </button>
-            <span className="w-8 sm:w-10 text-center font-bold text-sm text-neutral-900">
-              {isOutOfStock ? 0 : quantity}
+      {isPreorder ? (
+        /* ── Pre-Order Mode: Quantity + Prominent Red Pre-Order (WhatsApp) + WhatsApp Enquiry ── */
+        <div className="space-y-3 w-full">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-bold uppercase text-neutral-500 tracking-wider">
+              {tProduct("quantity")}
             </span>
-            <button
-              type="button"
-              disabled={isOutOfStock || quantity >= currentStock}
-              onClick={() => setQuantity((q) => Math.min(currentStock, q + 1))}
-              className="px-2.5 sm:px-3 py-2.5 text-neutral-600 hover:bg-neutral-100 transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
-              aria-label={tProduct("increaseQuantity")}
-            >
-              <Plus className="w-3.5 h-3.5" />
-            </button>
+            <span className="text-xs font-bold text-[#C8102E]">
+              {tProduct("availableForPreOrder")}
+            </span>
           </div>
 
-          {/* Add to Cart */}
-          <button
-            type="button"
-            disabled={isOutOfStock}
-            onClick={handleAddToCart}
-            className={`flex-1 sm:flex-initial py-3 px-4 sm:px-6 rounded-xl font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition-all shadow-sm ${
-              isOutOfStock
-                ? "bg-neutral-200 text-neutral-400 cursor-not-allowed border border-neutral-300 shadow-none"
-                : addedToast
-                ? "bg-emerald-700 text-white cursor-pointer"
-                : "bg-[#8A1538] hover:bg-[#700f2c] text-white active:scale-[0.99] hover:shadow-md cursor-pointer"
-            }`}
-          >
-            {isOutOfStock ? (
-              <>
-                <AlertCircle className="w-4 h-4 text-neutral-400" />
-                <span>{tProduct("outOfStock")}</span>
-              </>
-            ) : addedToast ? (
-              <>
-                <Check className="w-4 h-4 text-emerald-200" />
-                <span>{tProduct("addedToCart")}</span>
-              </>
-            ) : (
-              <>
-                <ShoppingCart className="w-4 h-4" />
-                <span>{tProduct("addToCart")}</span>
-              </>
-            )}
-          </button>
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 sm:gap-3 w-full">
+            {/* Stepper */}
+            <div className="flex items-center justify-between sm:justify-start border border-neutral-200 rounded-xl bg-white overflow-hidden shadow-xs shrink-0 self-start sm:self-auto">
+              <button
+                type="button"
+                disabled={quantity <= 1}
+                onClick={() => setQuantity((q) => Math.max(1, q - 1))}
+                className="px-3 py-3 text-neutral-600 hover:bg-neutral-100 transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                aria-label={tProduct("decreaseQuantity")}
+              >
+                <Minus className="w-3.5 h-3.5" />
+              </button>
+              <span className="w-10 text-center font-bold text-sm text-neutral-900">
+                {quantity}
+              </span>
+              <button
+                type="button"
+                disabled={quantity >= maxOrderQuantity}
+                onClick={() => setQuantity((q) => Math.min(maxOrderQuantity, q + 1))}
+                className="px-3 py-3 text-neutral-600 hover:bg-neutral-100 transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                aria-label={tProduct("increaseQuantity")}
+              >
+                <Plus className="w-3.5 h-3.5" />
+              </button>
+            </div>
+
+            {/* Action Buttons Row */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 flex-1">
+              <a
+                href={preorderWhatsAppUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="py-3.5 px-5 rounded-xl bg-[#C8102E] hover:bg-[#a50d26] text-white font-bold text-sm flex items-center justify-center gap-2 shadow-sm hover:shadow-md transition-all active:scale-[0.99]"
+              >
+                <Clock className="w-4 h-4 shrink-0" />
+                <span>{tProduct("preOrder")}</span>
+              </a>
+
+              <a
+                href={preorderWhatsAppUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="py-3.5 px-5 rounded-xl bg-[#25D366] hover:bg-[#1fb855] text-white font-bold text-sm flex items-center justify-center gap-2 shadow-sm hover:shadow-md transition-all active:scale-[0.99]"
+              >
+                <WhatsAppIcon className="w-4 h-4 fill-white shrink-0" />
+                <span>{tProduct("orderWhatsApp")}</span>
+              </a>
+            </div>
+          </div>
+
+          <p className="text-xs text-neutral-500 leading-relaxed">
+            {tProduct("preOrderHelper")}
+          </p>
         </div>
-      </div>
+      ) : (
+        <>
+          {/* ── Quantity + Add to Cart — same row ── */}
+          <div className="space-y-2 w-full">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-bold uppercase text-neutral-500 tracking-wider">{tProduct("quantity")}</span>
+              {isOutOfStock ? (
+                <span className="text-xs font-bold text-rose-600">{tProduct("currentlyUnavailable")}</span>
+              ) : isLowStock ? (
+                <span className="text-xs font-semibold text-amber-700">{tProduct("maxAvailable", { count: currentStock })}</span>
+              ) : null}
+            </div>
+            <div className="flex items-center gap-2.5 sm:gap-3 w-full">
+              {/* Stepper */}
+              <div className={`flex items-center border border-neutral-200 rounded-xl bg-white overflow-hidden shadow-xs shrink-0 ${
+                isOutOfStock ? "opacity-50 pointer-events-none" : ""
+              }`}>
+                <button
+                  type="button"
+                  disabled={isOutOfStock || quantity <= 1}
+                  onClick={() => setQuantity((q) => Math.max(1, q - 1))}
+                  className="px-2.5 sm:px-3 py-2.5 text-neutral-600 hover:bg-neutral-100 transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                  aria-label={tProduct("decreaseQuantity")}
+                >
+                  <Minus className="w-3.5 h-3.5" />
+                </button>
+                <span className="w-8 sm:w-10 text-center font-bold text-sm text-neutral-900">
+                  {isOutOfStock ? 0 : quantity}
+                </span>
+                <button
+                  type="button"
+                  disabled={isOutOfStock || quantity >= currentStock}
+                  onClick={() => setQuantity((q) => Math.min(currentStock, q + 1))}
+                  className="px-2.5 sm:px-3 py-2.5 text-neutral-600 hover:bg-neutral-100 transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                  aria-label={tProduct("increaseQuantity")}
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                </button>
+              </div>
 
-      {/* ── COD + WhatsApp side by side ── */}
-      <div className="grid grid-cols-2 gap-2.5">
-        <button
-          type="button"
-          disabled={isOutOfStock}
-          onClick={handleBuyWithCOD}
-          className={`py-3.5 px-3 rounded-2xl font-bold text-xs sm:text-sm flex items-center justify-center shadow-sm transition-all ${
-            isOutOfStock
-              ? "bg-neutral-200 text-neutral-400 cursor-not-allowed border border-neutral-300 shadow-none"
-              : "bg-neutral-900 hover:bg-neutral-800 text-white hover:shadow-md active:scale-[0.99] cursor-pointer"
-          }`}
-        >
-          <span>{isOutOfStock ? tProduct("outOfStock") : tProduct("cashOnDelivery")}</span>
-        </button>
+              {/* Add to Cart */}
+              <button
+                type="button"
+                disabled={isOutOfStock}
+                onClick={handleAddToCart}
+                className={`flex-1 sm:flex-initial py-3 px-4 sm:px-6 rounded-xl font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition-all shadow-sm ${
+                  isOutOfStock
+                    ? "bg-neutral-200 text-neutral-400 cursor-not-allowed border border-neutral-300 shadow-none"
+                    : addedToast
+                    ? "bg-emerald-700 text-white cursor-pointer"
+                    : "bg-[#8A1538] hover:bg-[#700f2c] text-white active:scale-[0.99] hover:shadow-md cursor-pointer"
+                }`}
+              >
+                {isOutOfStock ? (
+                  <>
+                    <AlertCircle className="w-4 h-4 text-neutral-400" />
+                    <span>{tProduct("outOfStock")}</span>
+                  </>
+                ) : addedToast ? (
+                  <>
+                    <Check className="w-4 h-4 text-emerald-200" />
+                    <span>{tProduct("addedToCart")}</span>
+                  </>
+                ) : (
+                  <>
+                    <ShoppingCart className="w-4 h-4" />
+                    <span>{tProduct("addToCart")}</span>
+                  </>
+                )}
+              </button>
+            </div>
+          </div>
 
-        <a
-          href={whatsAppUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          className={`py-3.5 px-3 rounded-2xl text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-sm hover:shadow-md transition-all active:scale-[0.99] ${
-            isOutOfStock
-              ? "bg-emerald-600 hover:bg-emerald-700"
-              : "bg-[#25D366] hover:bg-[#1fb855]"
-          }`}
-        >
-          <WhatsAppIcon className="w-4 h-4 fill-white shrink-0" />
-          <span>{isOutOfStock ? tProduct("enquireOnWhatsApp") : tProduct("orderWhatsApp")}</span>
-        </a>
-      </div>
+          {/* ── COD + WhatsApp side by side ── */}
+          <div className="grid grid-cols-2 gap-2.5">
+            <button
+              type="button"
+              disabled={isOutOfStock}
+              onClick={handleBuyWithCOD}
+              className={`py-3.5 px-3 rounded-2xl font-bold text-xs sm:text-sm flex items-center justify-center shadow-sm transition-all ${
+                isOutOfStock
+                  ? "bg-neutral-200 text-neutral-400 cursor-not-allowed border border-neutral-300 shadow-none"
+                  : "bg-neutral-900 hover:bg-neutral-800 text-white hover:shadow-md active:scale-[0.99] cursor-pointer"
+              }`}
+            >
+              <span>{isOutOfStock ? tProduct("outOfStock") : tProduct("cashOnDelivery")}</span>
+            </button>
+
+            <a
+              href={whatsAppUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={`py-3.5 px-3 rounded-2xl text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-sm hover:shadow-md transition-all active:scale-[0.99] ${
+                isOutOfStock
+                  ? "bg-emerald-600 hover:bg-emerald-700"
+                  : "bg-[#25D366] hover:bg-[#1fb855]"
+              }`}
+            >
+              <WhatsAppIcon className="w-4 h-4 fill-white shrink-0" />
+              <span>{isOutOfStock ? tProduct("enquireOnWhatsApp") : tProduct("orderWhatsApp")}</span>
+            </a>
+          </div>
+        </>
+      )}
 
       {/* ── Free Gift card ── */}
       {isGiftEnabled && (

@@ -143,7 +143,9 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
       priceCurrency: settings.currency || "QAR",
       price: product.price,
       availability:
-        product.stock > 0
+        product.specifications?.is_preorder === "true"
+          ? "https://schema.org/PreOrder"
+          : product.stock > 0
           ? "https://schema.org/InStock"
           : "https://schema.org/OutOfStock",
       itemCondition: "https://schema.org/NewCondition",
@@ -198,7 +200,7 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
   };
 
   // Filter out internal gift/admin keys from the public-facing specs table
-  const INTERNAL_SPEC_KEYS = new Set(["gift_enabled", "gift_image"]);
+  const INTERNAL_SPEC_KEYS = new Set(["gift_enabled", "gift_image", "is_preorder"]);
   const specs = Object.fromEntries(
     Object.entries((product.specifications || {}) as Record<string, string>).filter(
       ([key]) => !INTERNAL_SPEC_KEYS.has(key)
