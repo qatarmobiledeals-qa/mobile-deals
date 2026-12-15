@@ -660,9 +660,6 @@ export function ProductDetailsClient({
             <span className="px-2.5 py-1 rounded-lg bg-[#8A1538] text-white text-[10px] font-black uppercase tracking-wide">
               {tProduct("cashOnDelivery")}
             </span>
-            <span className="px-2.5 py-1 rounded-lg bg-amber-500 text-white text-[10px] font-black uppercase tracking-wide">
-              {tProduct("cardOnDelivery")}
-            </span>
             <span className="px-2.5 py-1 rounded-lg bg-[#25D366] text-white text-[10px] font-black uppercase tracking-wide">
               {tProduct("orderWhatsApp")}
             </span>

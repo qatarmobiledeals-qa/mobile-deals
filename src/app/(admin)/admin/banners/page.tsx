@@ -1,21 +1,55 @@
 import React from "react";
 import Image from "next/image";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { BannerForm } from "@/components/admin/banner-form";
+import { BannerForm, BannerLinkOption } from "@/components/admin/banner-form";
 import { BannerActions } from "@/components/admin/banner-actions";
 import { Banner } from "@/types/database";
-import { Image as ImageIcon, ExternalLink } from "lucide-react";
+import { Image as ImageIcon } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
 export default async function AdminBannersPage() {
   const supabase = createAdminClient();
-  const { data } = await supabase
-    .from("banners")
-    .select("*")
-    .order("display_order", { ascending: true });
+  const [bannersRes, productsRes, categoriesRes, brandsRes] = await Promise.all([
+    supabase
+      .from("banners")
+      .select("*")
+      .order("display_order", { ascending: true }),
+    supabase
+      .from("products")
+      .select("id, name, slug, price, is_active")
+      .eq("is_active", true)
+      .order("created_at", { ascending: false })
+      .limit(300),
+    supabase
+      .from("categories")
+      .select("id, name, slug")
+      .eq("is_active", true)
+      .order("display_order", { ascending: true }),
+    supabase
+      .from("brands")
+      .select("id, name, slug")
+      .eq("is_active", true)
+      .order("name", { ascending: true }),
+  ]);
 
-  const banners = (data as Banner[]) || [];
+  const banners = (bannersRes.data as Banner[]) || [];
+  const productOptions: BannerLinkOption[] = (productsRes.data || []).map((p) => ({
+    id: p.id,
+    name: p.name,
+    slug: p.slug,
+    meta: `QAR ${Number(p.price).toLocaleString()}`,
+  }));
+  const categoryOptions: BannerLinkOption[] = (categoriesRes.data || []).map((c) => ({
+    id: c.id,
+    name: c.name,
+    slug: c.slug,
+  }));
+  const brandOptions: BannerLinkOption[] = (brandsRes.data || []).map((b) => ({
+    id: b.id,
+    name: b.name,
+    slug: b.slug,
+  }));
 
   return (
     <div className="space-y-6">
@@ -30,7 +64,11 @@ export default async function AdminBannersPage() {
           </p>
         </div>
 
-        <BannerForm />
+        <BannerForm
+          products={productOptions}
+          categories={categoryOptions}
+          brands={brandOptions}
+        />
       </div>
 
       {/* Grid of Banners */}
@@ -103,6 +141,9 @@ export default async function AdminBannersPage() {
                   <div className="flex items-center gap-2">
                     <BannerForm
                       banner={banner}
+                      products={productOptions}
+                      categories={categoryOptions}
+                      brands={brandOptions}
                       trigger={
                         <button
                           type="button"
