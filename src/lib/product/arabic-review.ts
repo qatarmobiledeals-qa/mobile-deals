@@ -141,7 +141,13 @@ export function resolveProductArabicReviewState(
   }
 
   // Check specifications (ignoring internal metadata keys)
-  const INTERNAL_SPEC_KEYS = new Set(["gift_enabled", "gift_image", "is_preorder"]);
+  const INTERNAL_SPEC_KEYS = new Set([
+    "gift_enabled",
+    "gift_image",
+    "is_preorder",
+    "additional_info",
+    "additional_info_ar",
+  ]);
   if (data.specifications && typeof data.specifications === "object") {
     const engSpecKeys = Object.keys(data.specifications).filter(
       (k) => !INTERNAL_SPEC_KEYS.has(k) && hasText(data.specifications?.[k])

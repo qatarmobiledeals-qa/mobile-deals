@@ -1,11 +1,15 @@
 "use client";
 
-import React, { createContext, useContext, useEffect, useState } from "react";
+import React, { createContext, useCallback, useContext, useEffect, useState } from "react";
 import { CartItem } from "@/types/database";
 
 interface CartContextType {
   items: CartItem[];
-  addItem: (item: Omit<CartItem, "quantity">, quantity?: number) => void;
+  addItem: (
+    item: Omit<CartItem, "quantity">,
+    quantity?: number,
+    options?: { openDrawer?: boolean }
+  ) => void;
   removeItem: (productId: string, variantId?: string | null) => void;
   updateQuantity: (productId: string, quantity: number, variantId?: string | null) => void;
   clearCart: () => void;
@@ -16,6 +20,9 @@ interface CartContextType {
   whatsappNumber: string;
   currency: string;
   isHydrated: boolean;
+  isDrawerOpen: boolean;
+  openDrawer: () => void;
+  closeDrawer: () => void;
 }
 
 const CartContext = createContext<CartContextType | undefined>(undefined);
@@ -28,6 +35,10 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const [deliveryFee, setDeliveryFee] = useState<number>(0);
   const [whatsappNumber, setWhatsappNumber] = useState<string>("+97455000000");
   const [currency, setCurrency] = useState<string>("QAR");
+  const [isDrawerOpen, setIsDrawerOpen] = useState(false);
+
+  const openDrawer = useCallback(() => setIsDrawerOpen(true), []);
+  const closeDrawer = useCallback(() => setIsDrawerOpen(false), []);
 
   // Load from localStorage on mount only (client-safe, avoids hydration mismatch)
   useEffect(() => {
@@ -85,53 +96,66 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     }
   }, [items, isHydrated]);
 
-  const addItem = (item: Omit<CartItem, "quantity">, quantity = 1) => {
-    setItems((prev) => {
-      const existingIndex = prev.findIndex(
-        (i) => i.productId === item.productId && (i.variantId || null) === (item.variantId || null)
-      );
+  const addItem = useCallback(
+    (
+      item: Omit<CartItem, "quantity">,
+      quantity = 1,
+      options?: { openDrawer?: boolean }
+    ) => {
+      setItems((prev) => {
+        const existingIndex = prev.findIndex(
+          (i) => i.productId === item.productId && (i.variantId || null) === (item.variantId || null)
+        );
 
-      if (existingIndex > -1) {
-        const copy = [...prev];
-        copy[existingIndex].quantity += quantity;
-        return copy;
+        if (existingIndex > -1) {
+          return prev.map((entry, idx) =>
+            idx === existingIndex
+              ? { ...entry, quantity: entry.quantity + quantity }
+              : entry
+          );
+        }
+
+        return [...prev, { ...item, quantity }];
+      });
+
+      if (options?.openDrawer !== false) {
+        setIsDrawerOpen(true);
       }
+    },
+    []
+  );
 
-      return [...prev, { ...item, quantity }];
-    });
-  };
-
-  const removeItem = (productId: string, variantId?: string | null) => {
+  const removeItem = useCallback((productId: string, variantId?: string | null) => {
     setItems((prev) =>
       prev.filter(
         (i) => !(i.productId === productId && (i.variantId || null) === (variantId || null))
       )
     );
-  };
+  }, []);
 
-  const updateQuantity = (
-    productId: string,
-    quantity: number,
-    variantId?: string | null
-  ) => {
-    if (quantity <= 0) {
-      removeItem(productId, variantId);
-      return;
-    }
+  const updateQuantity = useCallback(
+    (productId: string, quantity: number, variantId?: string | null) => {
+      if (quantity <= 0) {
+        removeItem(productId, variantId);
+        return;
+      }
 
-    setItems((prev) =>
-      prev.map((i) => {
-        if (i.productId === productId && (i.variantId || null) === (variantId || null)) {
-          return { ...i, quantity };
-        }
-        return i;
-      })
-    );
-  };
+      setItems((prev) =>
+        prev.map((i) => {
+          if (i.productId === productId && (i.variantId || null) === (variantId || null)) {
+            return { ...i, quantity };
+          }
+          return i;
+        })
+      );
+    },
+    [removeItem]
+  );
 
-  const clearCart = () => {
+  const clearCart = useCallback(() => {
     setItems([]);
-  };
+    setIsDrawerOpen(false);
+  }, []);
 
   const totalItems = items.reduce((sum, item) => sum + item.quantity, 0);
   const subtotal = items.reduce((sum, item) => sum + item.price * item.quantity, 0);
@@ -152,6 +176,9 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         whatsappNumber,
         currency,
         isHydrated,
+        isDrawerOpen,
+        openDrawer,
+        closeDrawer,
       }}
     >
       {children}

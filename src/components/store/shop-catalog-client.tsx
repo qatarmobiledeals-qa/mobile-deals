@@ -7,6 +7,7 @@ import { useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { Category, Brand, Product } from "@/types/database";
 import { ProductCard } from "@/components/store/product-card";
+import { BrandStrip } from "@/components/store/brand-strip";
 import { resolveCategoryContent, resolveBrandContent } from "@/lib/i18n/content-resolver";
 import { formatPrice } from "@/lib/formatters";
 import {
@@ -963,6 +964,17 @@ export function ShopCatalogClient({
             )}
           </div>
         </div>
+
+        {/* ── Circular Brand-Wise Quick Filter Strip ── */}
+        {brands.length > 0 && (
+          <BrandStrip
+            brands={brands}
+            mode="filter"
+            selectedBrands={selectedBrands}
+            onToggleBrand={toggleBrand}
+            onClearBrands={() => setSelectedBrands([])}
+          />
+        )}
 
         {/* ── Top Filter Bar & Sort Controls ── */}
         <div className="flex items-center justify-between gap-3 mb-6 bg-white px-3.5 sm:px-4 py-2.5 sm:py-3 rounded-2xl border border-neutral-200/80 shadow-2xs">

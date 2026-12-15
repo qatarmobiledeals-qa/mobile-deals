@@ -3,6 +3,8 @@ import { Inter, Cairo } from "next/font/google";
 import "@/app/globals.css";
 import { CartProvider } from "@/hooks/use-cart";
 import { WishlistProvider } from "@/hooks/use-wishlist";
+import { CartDrawer } from "@/components/store/cart-drawer";
+import { WishlistDrawer } from "@/components/store/wishlist-drawer";
 import { NextIntlClientProvider } from "next-intl";
 import { getMessages, setRequestLocale } from "next-intl/server";
 import { notFound } from "next/navigation";
@@ -147,7 +149,11 @@ export default async function StorefrontRootLayout({
       >
         <NextIntlClientProvider locale={locale} messages={messages}>
           <CartProvider>
-            <WishlistProvider>{children}</WishlistProvider>
+            <WishlistProvider>
+              {children}
+              <CartDrawer />
+              <WishlistDrawer />
+            </WishlistProvider>
           </CartProvider>
         </NextIntlClientProvider>
       </body>

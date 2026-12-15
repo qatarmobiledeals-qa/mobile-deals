@@ -160,7 +160,7 @@ export function HeroBannerItem({
   const altText = displayTitle || tCommon("storeNameQatar");
 
   const content = (
-    <div className="relative w-full h-[220px] xs:h-[260px] sm:h-[340px] md:h-[420px] lg:h-[480px] xl:h-[520px] flex items-center overflow-hidden">
+    <div className="relative w-full h-[200px] xs:h-[235px] sm:h-[290px] md:h-[330px] lg:h-[365px] xl:h-[385px] flex items-center overflow-hidden">
       {/* 1. Full-Bleed Background Image (Desktop & Mobile Responsive) */}
       <div className="absolute inset-0 w-full h-full">
         {/* Desktop Image */}

@@ -1,13 +1,15 @@
 "use client";
 
-import React, { useState } from "react";
-import { useRouter } from "@/i18n/navigation";
+import React, { useState, useEffect, useRef } from "react";
+import { Link, useRouter } from "@/i18n/navigation";
 import Image from "next/image";
 import { useLocale, useTranslations } from "next-intl";
 import { Product, ProductVariant } from "@/types/database";
-import { resolveProductContent } from "@/lib/i18n/content-resolver";
+import { resolveProductContent, resolveTextField } from "@/lib/i18n/content-resolver";
 import { formatPrice } from "@/lib/formatters";
 import { useCart } from "@/hooks/use-cart";
+import { useWishlist } from "@/hooks/use-wishlist";
+import { getOptimizedImageUrl } from "@/lib/cloudinary";
 import { generateProductWhatsAppUrl, generatePreorderWhatsAppUrl } from "@/lib/whatsapp";
 import {
   ShoppingCart,
@@ -20,6 +22,10 @@ import {
   Check,
   AlertCircle,
   Clock,
+  Info,
+  Heart,
+  Share2,
+  RefreshCw,
 } from "lucide-react";
 import { WhatsAppIcon } from "@/components/ui/whatsapp-icon";
 
@@ -38,6 +44,30 @@ export function ProductDetailsClient({
   const locale = useLocale();
   const tProduct = useTranslations("product");
   const { addItem } = useCart();
+  const { isInWishlist, toggleWishlist } = useWishlist();
+  const [copiedShare, setCopiedShare] = useState(false);
+  const [showMobileStickyBar, setShowMobileStickyBar] = useState(false);
+  const buyActionsRef = useRef<HTMLDivElement>(null);
+
+  const inWishlist = isInWishlist(product.id);
+
+  // Show sticky mobile buy bar once user scrolls past the primary buy buttons
+  useEffect(() => {
+    const el = buyActionsRef.current;
+    if (!el || typeof IntersectionObserver === "undefined") return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[0];
+        if (!entry) return;
+        setShowMobileStickyBar(!entry.isIntersecting && entry.boundingClientRect.top < 80);
+      },
+      { threshold: 0.05 }
+    );
+
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
 
   const resolvedProduct = resolveProductContent(product, locale);
   const resolvedVariants = resolvedProduct.product_variants;
@@ -84,6 +114,61 @@ export function ProductDetailsClient({
   const isGiftEnabled =
     product.specifications?.gift_enabled !== "false" &&
     Boolean(giftName || giftImage);
+
+  // Additional Info (CMS-managed multi-line offers / warranty perks / notes)
+  const additionalInfoText = resolveTextField(
+    product.specifications?.additional_info,
+    product.specifications?.additional_info_ar,
+    locale,
+    { optional: true }
+  ).resolvedValue;
+  const additionalInfoLines = additionalInfoText
+    ? additionalInfoText
+        .split(/\r?\n/)
+        .map((line) => line.trim())
+        .filter(Boolean)
+    : [];
+
+  const handleToggleWishlist = () => {
+    toggleWishlist(product.id, {
+      id: product.id,
+      name: product.name,
+      name_ar: product.name_ar ?? null,
+      slug: product.slug,
+      price: currentPrice,
+      compare_at_price: comparePrice ?? null,
+      imageUrl: primaryImage ? getOptimizedImageUrl(primaryImage, "card") : "",
+      brandName: product.brand?.name ?? null,
+      brandNameAr: product.brand?.name_ar ?? null,
+      stock: product.stock,
+    });
+  };
+
+  const handleShare = async () => {
+    if (typeof window === "undefined") return;
+    const shareUrl = window.location.href;
+    const shareTitle = resolvedProduct.displayName;
+    const shareText = `${resolvedProduct.displayName} — ${formatPrice(currentPrice, locale, currency)}`;
+
+    if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
+      try {
+        await navigator.share({ title: shareTitle, text: shareText, url: shareUrl });
+        return;
+      } catch {
+        // User cancelled or share unsupported — fall through to clipboard copy
+      }
+    }
+
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(shareUrl);
+        setCopiedShare(true);
+        setTimeout(() => setCopiedShare(false), 2000);
+      }
+    } catch {
+      // Ignore clipboard failures in restricted contexts
+    }
+  };
 
   const handleAddToCart = () => {
     if (isOutOfStock) return;
@@ -159,30 +244,68 @@ export function ProductDetailsClient({
 
   return (
     <div className="flex flex-col gap-5 w-full min-w-0 max-w-full">
-      {/* ── Brand + badges row ── */}
-      <div className="flex items-center flex-wrap gap-2">
-        {resolvedProduct.displayBrandName && (
-          <span className="px-2.5 py-1 bg-neutral-100 rounded-lg text-xs font-bold text-neutral-600 uppercase tracking-wider">
-            {resolvedProduct.displayBrandName}
-          </span>
-        )}
-        {isPreorder && (
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-[#C8102E] text-white rounded-full text-xs font-black uppercase tracking-wider shadow-2xs">
-            <Clock className="w-3.5 h-3.5" />
-            {tProduct("preOrder")}
-          </span>
-        )}
-        {isGiftEnabled && (
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-amber-50 text-amber-800 border border-amber-200/80 rounded-full text-xs font-black uppercase tracking-wider">
-            <Gift className="w-3.5 h-3.5 text-amber-600" />
-            {giftName || tProduct("freeGiftBadge")}
-          </span>
-        )}
-        {!isGiftEnabled && resolvedProduct.displayBadgeText && (
-          <span className="px-2.5 py-1 bg-rose-50 text-[#8A1538] border border-rose-200/80 rounded-full text-xs font-bold uppercase tracking-wider">
-            {resolvedProduct.displayBadgeText}
-          </span>
-        )}
+      {/* ── Brand + badges row + Save / Share quick actions ── */}
+      <div className="flex items-start justify-between gap-3">
+        <div className="flex items-center flex-wrap gap-2">
+          {resolvedProduct.displayBrandName && (
+            <span className="px-2.5 py-1 bg-neutral-100 rounded-lg text-xs font-bold text-neutral-600 uppercase tracking-wider">
+              {resolvedProduct.displayBrandName}
+            </span>
+          )}
+          {isPreorder && (
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-[#C8102E] text-white rounded-full text-xs font-black uppercase tracking-wider shadow-2xs">
+              <Clock className="w-3.5 h-3.5" />
+              {tProduct("preOrder")}
+            </span>
+          )}
+          {isGiftEnabled && (
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-amber-50 text-amber-800 border border-amber-200/80 rounded-full text-xs font-black uppercase tracking-wider">
+              <Gift className="w-3.5 h-3.5 text-amber-600" />
+              {giftName || tProduct("freeGiftBadge")}
+            </span>
+          )}
+          {!isGiftEnabled && resolvedProduct.displayBadgeText && (
+            <span className="px-2.5 py-1 bg-rose-50 text-[#8A1538] border border-rose-200/80 rounded-full text-xs font-bold uppercase tracking-wider">
+              {resolvedProduct.displayBadgeText}
+            </span>
+          )}
+        </div>
+
+        {/* Save (Wishlist) + Share Buttons */}
+        <div className="flex items-center gap-1.5 shrink-0">
+          <button
+            type="button"
+            onClick={handleToggleWishlist}
+            aria-label={tProduct("toggleWishlist")}
+            aria-pressed={inWishlist}
+            className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border text-xs font-bold transition-all cursor-pointer ${
+              inWishlist
+                ? "bg-rose-50 border-rose-200 text-[#8A1538]"
+                : "bg-white border-neutral-200 text-neutral-600 hover:border-neutral-300 hover:text-[#8A1538]"
+            }`}
+          >
+            <Heart className={`w-3.5 h-3.5 ${inWishlist ? "fill-current" : ""}`} />
+            <span className="hidden sm:inline">
+              {inWishlist ? tProduct("saved") : tProduct("saveItem")}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={handleShare}
+            aria-label={tProduct("share")}
+            className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border text-xs font-bold transition-all cursor-pointer ${
+              copiedShare
+                ? "bg-emerald-50 border-emerald-200 text-emerald-700"
+                : "bg-white border-neutral-200 text-neutral-600 hover:border-neutral-300 hover:text-neutral-900"
+            }`}
+          >
+            {copiedShare ? <Check className="w-3.5 h-3.5" /> : <Share2 className="w-3.5 h-3.5" />}
+            <span className="hidden sm:inline">
+              {copiedShare ? tProduct("copiedLink") : tProduct("share")}
+            </span>
+          </button>
+        </div>
       </div>
 
       {/* ── Product name + short description ── */}
@@ -297,6 +420,7 @@ export function ProductDetailsClient({
         </div>
       )}
 
+      <div ref={buyActionsRef} className="space-y-4 w-full">
       {isPreorder ? (
         /* ── Pre-Order Mode: Quantity + Prominent Red Pre-Order (WhatsApp) + WhatsApp Enquiry ── */
         <div className="space-y-3 w-full">
@@ -467,6 +591,29 @@ export function ProductDetailsClient({
           </div>
         </>
       )}
+      </div>
+
+      {/* ── Additional Info (Offers, Extended Warranty, Bundle Notes) ── */}
+      {additionalInfoLines.length > 0 && (
+        <div className="p-4 rounded-2xl bg-neutral-50/90 border border-neutral-200/75 space-y-2.5">
+          <div className="flex items-center gap-2 text-neutral-800">
+            <Info className="w-4 h-4 text-neutral-600 shrink-0" />
+            <h3 className="text-xs sm:text-sm font-bold tracking-tight">
+              {tProduct("additionalInfo")}
+            </h3>
+          </div>
+          <div className="ps-6 space-y-2">
+            {additionalInfoLines.map((line, idx) => (
+              <p
+                key={idx}
+                className="text-xs sm:text-[13px] text-neutral-600 leading-relaxed"
+              >
+                {line}
+              </p>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* ── Free Gift card ── */}
       {isGiftEnabled && (
@@ -505,6 +652,37 @@ export function ProductDetailsClient({
         </div>
       )}
 
+      {/* ── Payment Options & Guarantee Badges ── */}
+      <div className="p-3.5 sm:p-4 rounded-2xl bg-white border border-neutral-200/80 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+          <span className="font-bold text-neutral-700">{tProduct("paymentOptions")}</span>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="px-2.5 py-1 rounded-lg bg-[#8A1538] text-white text-[10px] font-black uppercase tracking-wide">
+              {tProduct("cashOnDelivery")}
+            </span>
+            <span className="px-2.5 py-1 rounded-lg bg-amber-500 text-white text-[10px] font-black uppercase tracking-wide">
+              {tProduct("cardOnDelivery")}
+            </span>
+            <span className="px-2.5 py-1 rounded-lg bg-[#25D366] text-white text-[10px] font-black uppercase tracking-wide">
+              {tProduct("orderWhatsApp")}
+            </span>
+          </div>
+        </div>
+
+        <div className="pt-2.5 border-t border-neutral-100 flex flex-wrap items-center justify-between gap-2 text-xs text-neutral-600">
+          <div className="inline-flex items-center gap-2">
+            <RefreshCw className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+            <span className="font-semibold text-neutral-800">{tProduct("sevenDayReplacement")}</span>
+          </div>
+          <Link
+            href="/return-policy"
+            className="text-[11px] font-bold text-[#8A1538] hover:underline"
+          >
+            {tProduct("viewReturnPolicy")}
+          </Link>
+        </div>
+      </div>
+
       {/* ── Trust bar ── */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs text-neutral-600">
         <div className="flex items-center gap-2.5 p-3 rounded-xl bg-neutral-50 border border-neutral-200/60">
@@ -520,6 +698,61 @@ export function ProductDetailsClient({
           <span><strong>{tProduct("genuine100")}</strong><br className="hidden sm:block" /> {tProduct("sealedOriginal")}</span>
         </div>
       </div>
+
+      {/* ── Sticky Mobile Bottom Buy Bar (appears only after scrolling past main buy CTA) ── */}
+      {showMobileStickyBar && (
+        <div className="md:hidden fixed bottom-[56px] inset-x-0 z-30 bg-white/95 backdrop-blur-md border-t border-neutral-200/90 shadow-[0_-6px_20px_rgba(0,0,0,0.08)] px-3 py-2.5 animate-in slide-in-from-bottom duration-200">
+          <div className="flex items-center justify-between gap-2.5">
+            <div className="min-w-0">
+              <p className="text-[10px] font-semibold text-neutral-500 truncate max-w-[130px]">
+                {resolvedProduct.displayName}
+              </p>
+              <p className="text-sm font-black text-[#8A1538] leading-tight">
+                {formatPrice(currentPrice, locale, currency)}
+              </p>
+            </div>
+
+            <div className="flex items-center gap-2 shrink-0">
+              {isPreorder ? (
+                <a
+                  href={preorderWhatsAppUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="px-4 py-2.5 rounded-xl bg-[#C8102E] text-white text-xs font-bold inline-flex items-center gap-1.5 shadow-sm"
+                >
+                  <Clock className="w-3.5 h-3.5" />
+                  <span>{tProduct("preOrder")}</span>
+                </a>
+              ) : (
+                <button
+                  type="button"
+                  disabled={isOutOfStock}
+                  onClick={handleAddToCart}
+                  className={`px-4 py-2.5 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 shadow-sm ${
+                    isOutOfStock
+                      ? "bg-neutral-200 text-neutral-400"
+                      : "bg-[#8A1538] text-white active:scale-95"
+                  }`}
+                >
+                  <ShoppingCart className="w-3.5 h-3.5" />
+                  <span>{isOutOfStock ? tProduct("outOfStock") : tProduct("addToCart")}</span>
+                </button>
+              )}
+
+              <a
+                href={whatsAppUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={tProduct("orderWhatsApp")}
+                className="p-2.5 rounded-xl bg-[#25D366] text-white shadow-sm active:scale-95"
+              >
+                <WhatsAppIcon className="w-4 h-4 fill-white" />
+              </a>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
+

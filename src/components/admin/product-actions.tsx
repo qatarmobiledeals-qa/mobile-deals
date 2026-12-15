@@ -5,9 +5,10 @@ import { useRouter } from "next/navigation";
 import {
   deleteProductAction,
   toggleProductActiveAction,
+  toggleProductNewArrivalAction,
   toggleProductPreorderAction,
 } from "@/app/actions/admin";
-import { Trash2, CheckCircle2, XCircle, Loader2, Clock } from "lucide-react";
+import { Trash2, CheckCircle2, XCircle, Loader2, Clock, Sparkles } from "lucide-react";
 
 interface ProductActionsProps {
   id?: string;
@@ -15,9 +16,11 @@ interface ProductActionsProps {
   slug?: string;
   isActive: boolean;
   isPreorder?: boolean;
+  isNewArrival?: boolean;
   productName?: string;
   onToggleSuccess?: (newStatus: boolean) => void;
   onPreorderToggleSuccess?: (newPreorder: boolean, specifications: Record<string, string>) => void;
+  onNewArrivalToggleSuccess?: (newIsNewArrival: boolean) => void;
   onDeleteSuccess?: (id: string) => void;
 }
 
@@ -26,9 +29,10 @@ export function ProductActions({
   productId,
   isActive,
   isPreorder = false,
-  productName,
+  isNewArrival = false,
   onToggleSuccess,
   onPreorderToggleSuccess,
+  onNewArrivalToggleSuccess,
   onDeleteSuccess,
 }: ProductActionsProps) {
   const targetId = id || productId || "";
@@ -59,6 +63,19 @@ export function ProductActions({
     setLoading(false);
   };
 
+  const handleToggleNewArrival = async () => {
+    if (!targetId) return;
+    setLoading(true);
+    const res = await toggleProductNewArrivalAction(targetId);
+    if (res.success && typeof res.isNewArrival === "boolean") {
+      if (onNewArrivalToggleSuccess) {
+        onNewArrivalToggleSuccess(res.isNewArrival);
+      }
+      router.refresh();
+    }
+    setLoading(false);
+  };
+
   const handleDelete = async () => {
     if (!targetId) return;
     if (!confirm(`Are you sure you want to delete this product?`)) {
@@ -79,6 +96,21 @@ export function ProductActions({
 
   return (
     <div className="flex items-center justify-end gap-1.5">
+      <button
+        type="button"
+        onClick={handleToggleNewArrival}
+        disabled={loading}
+        className={`px-2 py-1 rounded-lg border text-[10px] font-bold inline-flex items-center gap-1 transition-colors cursor-pointer ${
+          isNewArrival
+            ? "bg-[#FFE01B] border-[#FACC15] text-neutral-950 hover:bg-[#facc15]"
+            : "bg-neutral-800/80 border-neutral-700 text-neutral-400 hover:text-white hover:bg-neutral-700"
+        }`}
+        title={isNewArrival ? "Remove from New Arrivals" : "Mark as New Arrival (shows yellow New badge)"}
+      >
+        <Sparkles className="w-3 h-3" />
+        <span>New</span>
+      </button>
+
       <button
         type="button"
         onClick={handleTogglePreorder}

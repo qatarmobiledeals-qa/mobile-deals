@@ -6,10 +6,12 @@
 const CLOUD_NAME =
   process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME || "dmqv61e4y";
 
-export type ImageSize = "thumb" | "card" | "detail" | "hero_desktop" | "hero_mobile";
+export type ImageSize = "thumb" | "circle" | "tile" | "card" | "detail" | "hero_desktop" | "hero_mobile";
 
 const TRANSFORMATION_PRESETS: Record<ImageSize, string> = {
   thumb: "c_limit,w_160,h_160,f_auto,q_auto",
+  circle: "c_pad,w_196,h_196,b_auto:border/c_pad,w_256,h_256,b_auto:border,f_auto,q_auto",
+  tile: "c_pad,w_212,h_212,b_auto:border/c_pad,w_240,h_240,b_auto:border,f_auto,q_auto",
   card: "c_pad,w_400,h_400,b_white,f_auto,q_auto",
   detail: "c_pad,w_800,h_800,b_white,f_auto,q_auto",
   hero_desktop: "", // Hero banners are served uncompressed with 100% full original clarity

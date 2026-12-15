@@ -518,15 +518,71 @@ export async function toggleProductPreorderAction(id: string) {
   }
 }
 
+export async function toggleProductNewArrivalAction(id: string) {
+  try {
+    const session = await getAdminSession();
+    if (!session) {
+      return { success: false, error: "Unauthorized: Admin session required." };
+    }
+
+    const supabase = createAdminClient();
+    const { data: product, error: fetchErr } = await supabase
+      .from("products")
+      .select("is_new_arrival, slug, category:categories(slug)")
+      .eq("id", id)
+      .maybeSingle();
+
+    if (fetchErr || !product) {
+      throw fetchErr || new Error("Product not found.");
+    }
+
+    const nextNewArrival = !Boolean(product.is_new_arrival);
+
+    const { error } = await supabase
+      .from("products")
+      .update({
+        is_new_arrival: nextNewArrival,
+        updated_at: new Date().toISOString(),
+      })
+      .eq("id", id);
+    if (error) throw error;
+
+    const categorySlug = extractCategorySlug(product);
+    revalidateStorefrontPaths([
+      "/",
+      "/shop",
+      ...(product.slug ? [`/products/${product.slug}`] : []),
+      ...(categorySlug ? [`/categories/${categorySlug}`] : []),
+    ]);
+    revalidatePath("/admin/products");
+    return { success: true, isNewArrival: nextNewArrival };
+  } catch (err: unknown) {
+    return { success: false, error: (err as Error).message };
+  }
+}
+
 /* ======================================================================
    BRAND ACTIONS
    ====================================================================== */
+
+function isMissingBrandStyleColumnError(err: unknown): boolean {
+  if (!err || typeof err !== "object") return false;
+  const record = err as { code?: string; message?: string; details?: string };
+  const text = `${record.code || ""} ${record.message || ""} ${record.details || ""}`;
+  return (
+    record.code === "42703" ||
+    record.code === "PGRST204" ||
+    /display_order|bg_color/i.test(text)
+  );
+}
 
 export async function createBrandAction(data: {
   name: string;
   name_ar?: string | null;
   slug: string;
-  logo_url?: string;
+  logo_url?: string | null;
+  display_order?: number;
+  bg_color?: string | null;
   is_active?: boolean;
 }) {
   try {
@@ -536,19 +592,36 @@ export async function createBrandAction(data: {
     }
 
     const supabase = createAdminClient();
-    const { error } = await supabase.from("brands").insert({
+    const corePayload = {
       name: data.name.trim(),
       name_ar: data.name_ar ? data.name_ar.trim() : null,
       slug: data.slug.trim(),
-      logo_url: data.logo_url || null,
+      logo_url: data.logo_url?.trim() || null,
       is_active: data.is_active ?? true,
-    });
-    if (error) throw error;
+    };
 
-    revalidateStorefrontPaths(["/", "/shop"]);
+    const fullPayload = {
+      ...corePayload,
+      display_order: Number.isFinite(data.display_order) ? Number(data.display_order) : 0,
+      bg_color: data.bg_color?.trim() || null,
+    };
+
+    let migrationPending = false;
+    const { error } = await supabase.from("brands").insert(fullPayload);
+    if (error) {
+      if (isMissingBrandStyleColumnError(error)) {
+        const retry = await supabase.from("brands").insert(corePayload);
+        if (retry.error) throw retry.error;
+        migrationPending = true;
+      } else {
+        throw error;
+      }
+    }
+
+    revalidateStorefrontPaths(["/", "/shop", "/categories"]);
     revalidatePath("/admin/brands");
     revalidatePath("/admin/products");
-    return { success: true };
+    return { success: true, migrationPending };
   } catch (err: unknown) {
     return { success: false, error: (err as Error).message };
   }
@@ -556,7 +629,15 @@ export async function createBrandAction(data: {
 
 export async function updateBrandAction(
   id: string,
-  data: { name?: string; name_ar?: string | null; slug?: string; logo_url?: string; is_active?: boolean }
+  data: {
+    name?: string;
+    name_ar?: string | null;
+    slug?: string;
+    logo_url?: string | null;
+    display_order?: number;
+    bg_color?: string | null;
+    is_active?: boolean;
+  }
 ) {
   try {
     const session = await getAdminSession();
@@ -565,20 +646,37 @@ export async function updateBrandAction(
     }
 
     const supabase = createAdminClient();
-    const updatePayload: Record<string, unknown> = {};
-    if (data.name !== undefined) updatePayload.name = data.name.trim();
-    if (data.name_ar !== undefined) updatePayload.name_ar = data.name_ar ? data.name_ar.trim() : null;
-    if (data.slug !== undefined) updatePayload.slug = data.slug.trim();
-    if (data.logo_url !== undefined) updatePayload.logo_url = data.logo_url || null;
-    if (data.is_active !== undefined) updatePayload.is_active = data.is_active;
+    const corePayload: Record<string, unknown> = {};
+    if (data.name !== undefined) corePayload.name = data.name.trim();
+    if (data.name_ar !== undefined) corePayload.name_ar = data.name_ar ? data.name_ar.trim() : null;
+    if (data.slug !== undefined) corePayload.slug = data.slug.trim();
+    if (data.logo_url !== undefined) corePayload.logo_url = data.logo_url?.trim() || null;
+    if (data.is_active !== undefined) corePayload.is_active = data.is_active;
 
-    const { error } = await supabase.from("brands").update(updatePayload).eq("id", id);
-    if (error) throw error;
+    const fullPayload: Record<string, unknown> = { ...corePayload };
+    if (data.display_order !== undefined) {
+      fullPayload.display_order = Number.isFinite(data.display_order) ? Number(data.display_order) : 0;
+    }
+    if (data.bg_color !== undefined) {
+      fullPayload.bg_color = data.bg_color?.trim() || null;
+    }
 
-    revalidateStorefrontPaths(["/", "/shop"]);
+    let migrationPending = false;
+    const { error } = await supabase.from("brands").update(fullPayload).eq("id", id);
+    if (error) {
+      if (isMissingBrandStyleColumnError(error)) {
+        const retry = await supabase.from("brands").update(corePayload).eq("id", id);
+        if (retry.error) throw retry.error;
+        migrationPending = true;
+      } else {
+        throw error;
+      }
+    }
+
+    revalidateStorefrontPaths(["/", "/shop", "/categories"]);
     revalidatePath("/admin/brands");
     revalidatePath("/admin/products");
-    return { success: true };
+    return { success: true, migrationPending };
   } catch (err: unknown) {
     return { success: false, error: (err as Error).message };
   }
@@ -1000,6 +1098,16 @@ export async function updateSiteSettingsAction(settings: Partial<SiteSettings>) 
       await supabase.from("site_settings").upsert({
         key: "trust_badges",
         value: settings.trust_badges,
+        is_public: true,
+        updated_at: nowIso,
+      });
+    }
+
+    // 4. If homepage_spotlight is provided, persist dedicated key for fast CMS control
+    if (settings.homepage_spotlight) {
+      await supabase.from("site_settings").upsert({
+        key: "homepage_spotlight",
+        value: settings.homepage_spotlight,
         is_public: true,
         updated_at: nowIso,
       });

@@ -18,6 +18,8 @@ import {
   Languages,
   Plus,
   Trash2,
+  Sparkles,
+  LayoutGrid,
 } from "lucide-react";
 import { WhatsAppIcon } from "@/components/ui/whatsapp-icon";
 
@@ -80,6 +82,23 @@ export function SettingsForm({ initialSettings }: SettingsFormProps) {
     initialSettings.trust_badges?.items && initialSettings.trust_badges.items.length > 0
       ? initialSettings.trust_badges.items
       : DEFAULT_TRUST_BADGES
+  );
+
+  // Homepage Spotlight & New Badges CMS State
+  const [spotlightEnabled, setSpotlightEnabled] = useState(
+    initialSettings.homepage_spotlight?.enabled ?? true
+  );
+  const [showNewBadge, setShowNewBadge] = useState(
+    initialSettings.homepage_spotlight?.show_new_badge ?? true
+  );
+  const [showNewTrendingCol, setShowNewTrendingCol] = useState(
+    initialSettings.homepage_spotlight?.show_new_trending_col ?? true
+  );
+  const [showHeroPicksCol, setShowHeroPicksCol] = useState(
+    initialSettings.homepage_spotlight?.show_hero_picks_col ?? true
+  );
+  const [showInFocusCol, setShowInFocusCol] = useState(
+    initialSettings.homepage_spotlight?.show_in_focus_col ?? true
   );
 
   const [loading, setLoading] = useState(false);
@@ -153,6 +172,13 @@ export function SettingsForm({ initialSettings }: SettingsFormProps) {
           subtitle_ar: badge.subtitle_ar?.trim() || null,
           icon: badge.icon,
         })),
+      },
+      homepage_spotlight: {
+        enabled: spotlightEnabled,
+        show_new_badge: showNewBadge,
+        show_new_trending_col: showNewTrendingCol,
+        show_hero_picks_col: showHeroPicksCol,
+        show_in_focus_col: showInFocusCol,
       },
     };
 
@@ -468,6 +494,118 @@ export function SettingsForm({ initialSettings }: SettingsFormProps) {
                 </div>
               ))}
             </div>
+          </div>
+        </div>
+      </div>
+
+      {/* ── 3.5 Homepage Spotlight & New Arrival Badges CMS Card ── */}
+      <div className="bg-neutral-900/95 border border-neutral-800/90 rounded-3xl p-6 sm:p-7 shadow-xl space-y-6">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-neutral-800/80">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-2xl bg-amber-400/15 border border-amber-400/30 text-amber-300 flex items-center justify-center">
+              <LayoutGrid className="w-5 h-5" />
+            </div>
+            <div>
+              <h2 className="text-base sm:text-lg font-black text-white tracking-tight">
+                Homepage Spotlight &amp; New / Trending Badges
+              </h2>
+              <p className="text-xs text-neutral-400">
+                Turn ON/OFF the 3-column showcase (New &amp; Trending, Hero Picks, In Focus) and top yellow ribbon badges.
+              </p>
+            </div>
+          </div>
+
+          <label className="inline-flex items-center gap-2.5 px-3.5 py-2 rounded-xl bg-neutral-950 border border-neutral-800 cursor-pointer select-none shrink-0">
+            <input
+              type="checkbox"
+              checked={spotlightEnabled}
+              onChange={(e) => setSpotlightEnabled(e.target.checked)}
+              className="w-4 h-4 accent-[#8A1538] rounded cursor-pointer"
+            />
+            <span className="text-xs font-bold text-neutral-200">
+              {spotlightEnabled ? "Section ON" : "Section OFF"}
+            </span>
+          </label>
+        </div>
+
+        <div className={`space-y-4 transition-opacity ${spotlightEnabled ? "opacity-100" : "opacity-50"}`}>
+          {/* Master Ribbon Badge Toggle + Live Mini Preview */}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 rounded-2xl bg-neutral-950 border border-neutral-800">
+            <label className="flex items-start gap-3 cursor-pointer flex-1">
+              <input
+                type="checkbox"
+                checked={showNewBadge}
+                onChange={(e) => setShowNewBadge(e.target.checked)}
+                className="w-4.5 h-4.5 accent-[#8A1538] rounded cursor-pointer mt-0.5"
+              />
+              <div>
+                <span className="text-xs sm:text-sm font-bold text-white flex items-center gap-1.5">
+                  <Sparkles className="w-4 h-4 text-[#FFE01B]" />
+                  <span>Show Top Angled Yellow &ldquo;New&rdquo; &amp; &ldquo;Trending&rdquo; Ribbon Badges</span>
+                </span>
+                <p className="text-[11px] text-neutral-400 mt-1">
+                  Displays the yellow ribbon tag on top of New Arrival &amp; Trending product cards. You can pick which products are &ldquo;New&rdquo; anytime from <strong>Admin → Products</strong>.
+                </p>
+              </div>
+            </label>
+
+            {/* Live Badge Style Preview */}
+            <div className="flex items-center gap-2 shrink-0">
+              <span
+                className="inline-block bg-[#FFE01B] text-neutral-950 text-[11px] font-black ps-4 pe-3 py-1 shadow-xs"
+                style={{ clipPath: "polygon(9px 0, 100% 0, 100% 100%, 0 100%)" }}
+              >
+                New
+              </span>
+              <span
+                className="inline-block bg-[#FFE01B] text-neutral-950 text-[11px] font-black ps-4 pe-3 py-1 shadow-xs"
+                style={{ clipPath: "polygon(9px 0, 100% 0, 100% 100%, 0 100%)" }}
+              >
+                Trending
+              </span>
+            </div>
+          </div>
+
+          {/* Individual Column Toggles */}
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+            <label className="flex items-center justify-between gap-2 p-3.5 rounded-xl bg-neutral-950 border border-neutral-800 cursor-pointer hover:border-neutral-700 transition-colors">
+              <div>
+                <span className="font-bold text-white block">New &amp; Trending</span>
+                <span className="text-[10px] text-neutral-500">New Arrivals + Best Sellers</span>
+              </div>
+              <input
+                type="checkbox"
+                checked={showNewTrendingCol}
+                onChange={(e) => setShowNewTrendingCol(e.target.checked)}
+                className="w-4 h-4 accent-[#8A1538] rounded cursor-pointer"
+              />
+            </label>
+
+            <label className="flex items-center justify-between gap-2 p-3.5 rounded-xl bg-neutral-950 border border-neutral-800 cursor-pointer hover:border-neutral-700 transition-colors">
+              <div>
+                <span className="font-bold text-white block">Hero Picks</span>
+                <span className="text-[10px] text-neutral-500">Best Deals &amp; Today&apos;s Deals</span>
+              </div>
+              <input
+                type="checkbox"
+                checked={showHeroPicksCol}
+                onChange={(e) => setShowHeroPicksCol(e.target.checked)}
+                className="w-4 h-4 accent-[#8A1538] rounded cursor-pointer"
+              />
+            </label>
+
+            <label className="flex items-center justify-between gap-2 p-3.5 rounded-xl bg-neutral-950 border border-neutral-800 cursor-pointer hover:border-neutral-700 transition-colors">
+              <div>
+                <span className="font-bold text-white block">In Focus</span>
+                <span className="text-[10px] text-neutral-500">Featured Products</span>
+              </div>
+              <input
+                type="checkbox"
+                checked={showInFocusCol}
+                onChange={(e) => setShowInFocusCol(e.target.checked)}
+                className="w-4 h-4 accent-[#8A1538] rounded cursor-pointer"
+              />
+            </label>
           </div>
         </div>
       </div>

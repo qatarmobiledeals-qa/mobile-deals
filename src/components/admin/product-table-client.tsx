@@ -71,6 +71,12 @@ export function ProductTableClient({
     );
   };
 
+  const handleToggleNewArrival = (id: string, isNewArrival: boolean) => {
+    setProducts((prev) =>
+      prev.map((p) => (p.id === id ? { ...p, is_new_arrival: isNewArrival } : p))
+    );
+  };
+
   const handleDeleteProduct = (id: string) => {
     setProducts((prev) => prev.filter((p) => p.id !== id));
   };
@@ -97,6 +103,7 @@ export function ProductTableClient({
       if (stockFilter === "in" && p.stock <= 0) return false;
 
       // Badge filter
+      if (badgeFilter === "new" && !p.is_new_arrival) return false;
       if (badgeFilter === "preorder" && p.specifications?.is_preorder !== "true") return false;
       if (badgeFilter === "today" && !p.is_today_deal) return false;
       if (badgeFilter === "best" && !p.is_best_deal) return false;
@@ -177,6 +184,7 @@ export function ProductTableClient({
         <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0">
           {[
             { key: "all", label: "All Items" },
+            { key: "new", label: "New Arrival" },
             { key: "preorder", label: "Pre-Order" },
             { key: "today", label: "Today's Deal" },
             { key: "best", label: "Best Deal" },
@@ -319,6 +327,11 @@ export function ProductTableClient({
                       {/* Marketing Flags */}
                       <td className="py-3.5 px-3">
                         <div className="flex flex-wrap gap-1 max-w-xs">
+                          {prod.is_new_arrival && (
+                            <span className="px-1.5 py-0.5 rounded bg-[#FFE01B] text-neutral-950 text-[10px] font-black">
+                              New
+                            </span>
+                          )}
                           {prod.specifications?.is_preorder === "true" && (
                             <span className="px-1.5 py-0.5 rounded bg-[#C8102E] text-white text-[10px] font-bold">
                               Pre-Order
@@ -376,9 +389,13 @@ export function ProductTableClient({
                             slug={prod.slug}
                             isActive={prod.is_active}
                             isPreorder={prod.specifications?.is_preorder === "true"}
+                            isNewArrival={Boolean(prod.is_new_arrival)}
                             onToggleSuccess={(newStatus) => handleToggleActive(prod.id, newStatus)}
                             onPreorderToggleSuccess={(_newPreorder, specs) =>
                               handleTogglePreorder(prod.id, specs)
+                            }
+                            onNewArrivalToggleSuccess={(newFlag) =>
+                              handleToggleNewArrival(prod.id, newFlag)
                             }
                             onDeleteSuccess={(id) => handleDeleteProduct(id)}
                           />

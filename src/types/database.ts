@@ -30,6 +30,8 @@ export interface Brand {
   name_ar?: string | null;
   slug: string;
   logo_url: string | null;
+  display_order?: number | null;
+  bg_color?: string | null;
   is_active: boolean;
   created_at: string;
 }
@@ -193,6 +195,13 @@ export interface SiteSettings {
       subtitle_ar?: string | null;
       icon: string;
     }>;
+  };
+  homepage_spotlight?: {
+    enabled: boolean;
+    show_new_badge: boolean;
+    show_new_trending_col?: boolean;
+    show_hero_picks_col?: boolean;
+    show_in_focus_col?: boolean;
   };
 }
 

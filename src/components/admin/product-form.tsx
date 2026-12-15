@@ -31,10 +31,17 @@ import {
   Tag,
   Loader2,
   Clock,
+  Info,
 } from "lucide-react";
 
 // Keys stored in specifications JSON that are internal (not user-facing specs)
-const INTERNAL_SPEC_KEYS = new Set(["gift_enabled", "gift_image", "is_preorder"]);
+const INTERNAL_SPEC_KEYS = new Set([
+  "gift_enabled",
+  "gift_image",
+  "is_preorder",
+  "additional_info",
+  "additional_info_ar",
+]);
 
 interface ProductFormProps {
   product?: Product;
@@ -80,6 +87,8 @@ export function ProductForm({
   const [brandId, setBrandId] = useState("");
   const [shortDesc, setShortDesc] = useState("");
   const [description, setDescription] = useState("");
+  const [additionalInfo, setAdditionalInfo] = useState("");
+  const [additionalInfoAr, setAdditionalInfoAr] = useState("");
   const [price, setPrice] = useState("");
   const [compareAtPrice, setCompareAtPrice] = useState("");
   const [stock, setStock] = useState("10");
@@ -184,6 +193,8 @@ export function ProductForm({
       setIsBestSeller(product.is_best_seller ?? false);
       setIsNewArrival(product.is_new_arrival ?? false);
       setIsPreorder(product.specifications?.is_preorder === "true");
+      setAdditionalInfo(product.specifications?.additional_info || "");
+      setAdditionalInfoAr(product.specifications?.additional_info_ar || "");
       setDealEndsAt(product.deal_ends_at ? product.deal_ends_at.slice(0, 16) : "");
       setIsActive(product.is_active ?? true);
 
@@ -229,6 +240,8 @@ export function ProductForm({
       setBrandId("");
       setShortDesc("");
       setDescription("");
+      setAdditionalInfo("");
+      setAdditionalInfoAr("");
       setPrice("");
       setCompareAtPrice("");
       setStock("10");
@@ -453,6 +466,14 @@ export function ProductForm({
 
       if (isPreorder) {
         finalSpecifications["is_preorder"] = "true";
+      }
+
+      if (additionalInfo.trim()) {
+        finalSpecifications["additional_info"] = additionalInfo.trim();
+      }
+
+      if (additionalInfoAr.trim()) {
+        finalSpecifications["additional_info_ar"] = additionalInfoAr.trim();
       }
 
       // Build finalSpecificationsAr from specRowsAr
@@ -788,6 +809,27 @@ export function ProductForm({
                           placeholder="Comprehensive product specifications, features, in-the-box contents, key highlights..."
                           className="w-full p-4 rounded-xl bg-neutral-900 border border-neutral-800 text-white placeholder:text-neutral-600 focus:outline-none focus:border-[#8A1538] focus:ring-1 focus:ring-[#8A1538] resize-y text-xs sm:text-sm"
                         />
+                      </div>
+
+                      {/* Additional Info (Bundle Offers, Extended Warranty, SIM Notes) */}
+                      <div className="space-y-1.5 md:col-span-2">
+                        <label className="font-semibold text-neutral-300 flex items-center justify-between text-xs">
+                          <span className="inline-flex items-center gap-1.5">
+                            <Info className="w-3.5 h-3.5 text-sky-400" />
+                            <span>Additional Info (Offers, Bundle Perks &amp; Notes)</span>
+                          </span>
+                          <span className="text-[11px] text-neutral-500 font-normal">Shown below Buy Now / WhatsApp buttons</span>
+                        </label>
+                        <textarea
+                          rows={3}
+                          value={additionalInfo}
+                          onChange={(e) => setAdditionalInfo(e.target.value)}
+                          placeholder={"Buy Now and Get Free Earbuds + International Warranty + 6 Months Screen Replacement\n\nGet a Free SIM Card with This Purchase upon Request"}
+                          className="w-full p-4 rounded-xl bg-neutral-900 border border-neutral-800 text-white placeholder:text-neutral-600 focus:outline-none focus:border-[#8A1538] focus:ring-1 focus:ring-[#8A1538] resize-y text-xs sm:text-sm"
+                        />
+                        <p className="text-[11px] text-neutral-500">
+                          Leave empty to hide. Press Enter to add separate offer lines or notes.
+                        </p>
                       </div>
                     </div>
                   </div>
@@ -1205,6 +1247,22 @@ export function ProductForm({
                           value={descriptionAr}
                           onChange={(e) => setDescriptionAr(e.target.value)}
                           placeholder="المواصفات الشاملة للمنتج، المميزات، محتويات العلبة باللغة العربية..."
+                          className="w-full p-4 rounded-xl bg-neutral-900 border border-neutral-800 text-white placeholder:text-neutral-600 focus:outline-none focus:border-[#8A1538] focus:ring-1 focus:ring-[#8A1538] resize-y text-xs sm:text-sm text-right"
+                        />
+                      </div>
+
+                      {/* Arabic Additional Info */}
+                      <div className="space-y-1.5 md:col-span-2">
+                        <label className="font-semibold text-neutral-300 flex items-center justify-between text-xs">
+                          <span>Arabic Additional Info (معلومات إضافية وعروض بالعربية)</span>
+                          <span className="text-[10px] text-neutral-500 font-mono">RTL</span>
+                        </label>
+                        <textarea
+                          rows={3}
+                          dir="rtl"
+                          value={additionalInfoAr}
+                          onChange={(e) => setAdditionalInfoAr(e.target.value)}
+                          placeholder="مثال: اشترِ الآن واحصل على سماعة مجانية + ضمان دولي + استبدال شاشة لمدة 6 أشهر..."
                           className="w-full p-4 rounded-xl bg-neutral-900 border border-neutral-800 text-white placeholder:text-neutral-600 focus:outline-none focus:border-[#8A1538] focus:ring-1 focus:ring-[#8A1538] resize-y text-xs sm:text-sm text-right"
                         />
                       </div>

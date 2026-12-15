@@ -3,17 +3,18 @@ import { Metadata } from "next";
 import { Link } from "@/i18n/navigation";
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import { getProductBySlug, getSiteSettings, getAllProducts } from "@/lib/data";
+import { getProductBySlug, getRelatedProducts, getSiteSettings, getAllProducts } from "@/lib/data";
 import { resolveProductContent } from "@/lib/i18n/content-resolver";
 import { AnnouncementBar } from "@/components/store/announcement-bar";
 import { MainNavbar } from "@/components/store/main-navbar";
 import { ProductGallery } from "@/components/store/product-gallery";
 import { ProductDetailsClient } from "@/components/store/product-details-client";
+import { ProductCard } from "@/components/store/product-card";
 
 import { Footer } from "@/components/store/footer";
 import { MobileBottomNav } from "@/components/store/mobile-bottom-nav";
 import { ProductSpecTabs } from "@/components/store/product-spec-tabs";
-import { ChevronRight } from "lucide-react";
+import { ChevronRight, ArrowRight } from "lucide-react";
 
 interface ProductPageProps {
   params: Promise<{
@@ -102,16 +103,24 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
   const { locale, slug } = await params;
   setRequestLocale(locale);
 
-  const [product, settings, tNav, tCommon] = await Promise.all([
+  const [product, settings, tNav, tCommon, tProduct] = await Promise.all([
     getProductBySlug(slug),
     getSiteSettings(),
     getTranslations({ locale, namespace: "nav" }),
     getTranslations({ locale, namespace: "common" }),
+    getTranslations({ locale, namespace: "product" }),
   ]);
 
   if (!product) {
     notFound();
   }
+
+  const relatedProducts = await getRelatedProducts(
+    product.id,
+    product.category_id,
+    product.brand_id,
+    5
+  );
 
   const resolvedProduct = resolveProductContent(product, locale);
   const primaryImage =
@@ -200,7 +209,13 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
   };
 
   // Filter out internal gift/admin keys from the public-facing specs table
-  const INTERNAL_SPEC_KEYS = new Set(["gift_enabled", "gift_image", "is_preorder"]);
+  const INTERNAL_SPEC_KEYS = new Set([
+    "gift_enabled",
+    "gift_image",
+    "is_preorder",
+    "additional_info",
+    "additional_info_ar",
+  ]);
   const specs = Object.fromEntries(
     Object.entries((product.specifications || {}) as Record<string, string>).filter(
       ([key]) => !INTERNAL_SPEC_KEYS.has(key)
@@ -302,6 +317,43 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
           specs={specs}
           specsAr={specsAr}
         />
+
+        {/* You May Also Like — Related Products */}
+        {relatedProducts.length > 0 && (
+          <section className="mt-12 sm:mt-16 pt-8 border-t border-neutral-200/90">
+            <div className="flex items-center justify-between gap-3 mb-5">
+              <div className="flex items-center gap-2">
+                <span className="w-1.5 h-6 bg-[#8A1538] rounded-full inline-block" />
+                <div>
+                  <h2 className="text-lg sm:text-2xl font-black text-neutral-900 tracking-tight">
+                    {tProduct("relatedProducts")}
+                  </h2>
+                  <p className="text-xs text-neutral-500 hidden sm:block">
+                    {tProduct("relatedProductsSubtitle")}
+                  </p>
+                </div>
+              </div>
+
+              <Link
+                href={product.category ? `/categories/${product.category.slug}` : "/shop"}
+                className="inline-flex items-center gap-1 text-xs sm:text-sm font-bold text-[#8A1538] hover:text-[#6e102c] transition-colors group shrink-0"
+              >
+                <span>{tCommon("viewAll")}</span>
+                <ArrowRight className="w-3.5 h-3.5 rtl:rotate-180 group-hover:translate-x-0.5 rtl:group-hover:-translate-x-0.5 transition-transform" />
+              </Link>
+            </div>
+
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">
+              {relatedProducts.map((relProd) => (
+                <ProductCard
+                  key={relProd.id}
+                  product={relProd}
+                  currency={settings.currency}
+                />
+              ))}
+            </div>
+          </section>
+        )}
       </main>
 
 

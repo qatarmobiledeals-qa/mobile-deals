@@ -8,6 +8,7 @@ import {
 } from "@/app/actions/admin";
 import { ImageUploader } from "@/components/admin/image-uploader";
 import { Banner } from "@/types/database";
+import Image from "next/image";
 import {
   Plus,
   Edit2,
@@ -18,8 +19,13 @@ import {
   Sliders,
   CheckCircle2,
   AlertCircle,
+  AlertTriangle,
   Languages,
   Sparkles,
+  Monitor,
+  Smartphone,
+  Eye,
+  Eraser,
 } from "lucide-react";
 
 export function BannerForm({
@@ -94,6 +100,46 @@ export function BannerForm({
   );
   const [isActive, setIsActive] = useState(banner?.is_active ?? true);
 
+  // Live Preview & Image Dimension Checker State
+  const [previewMode, setPreviewMode] = useState<"desktop" | "mobile">("desktop");
+  const [naturalDims, setNaturalDims] = useState<{ w: number; h: number } | null>(null);
+
+  const hasAnyOverlay = Boolean(
+    title.trim() ||
+      titleAr.trim() ||
+      highlightedText.trim() ||
+      highlightedTextAr.trim() ||
+      description.trim() ||
+      descriptionAr.trim() ||
+      primaryCtaText.trim() ||
+      primaryCtaTextAr.trim() ||
+      secondaryCtaText.trim() ||
+      secondaryCtaTextAr.trim()
+  );
+
+  const handleClearOverlaysForPosterMode = () => {
+    setTitle("");
+    setTitleAr("");
+    setHighlightedText("");
+    setHighlightedTextAr("");
+    setDescription("");
+    setDescriptionAr("");
+    setPrimaryCtaText("");
+    setPrimaryCtaTextAr("");
+    setSecondaryCtaText("");
+    setSecondaryCtaTextAr("");
+  };
+
+  const activePreviewImage =
+    previewMode === "mobile" && mobileImageUrl.trim()
+      ? mobileImageUrl.trim()
+      : desktopImageUrl.trim();
+
+  const imageRatio =
+    naturalDims && naturalDims.h > 0 ? naturalDims.w / naturalDims.h : null;
+  const isRatioWarning =
+    previewMode === "desktop" && imageRatio !== null && imageRatio < 2.1;
+
   const openModal = () => {
     setTitle(banner?.title || "");
     setTitleAr(banner?.title_ar || "");
@@ -112,6 +158,8 @@ export function BannerForm({
     setMobileImageUrl(banner?.mobile_image_url || "");
     setDisplayOrder(String(banner?.display_order ?? 1));
     setIsActive(banner?.is_active ?? true);
+    setPreviewMode("desktop");
+    setNaturalDims(null);
     setError(null);
     setIsOpen(true);
   };
@@ -222,8 +270,165 @@ export function BannerForm({
               </div>
             )}
 
-            {/* Form Body - 2-Column Wide Desktop Workspace */}
-            <form onSubmit={handleSubmit} className="p-6 sm:p-8 overflow-y-auto flex-1 text-xs">
+            {/* Form Body - Live Preview + 2-Column Wide Desktop Workspace */}
+            <form onSubmit={handleSubmit} className="p-6 sm:p-8 overflow-y-auto flex-1 text-xs space-y-6">
+              {/* LIVE STOREFRONT BANNER PREVIEW */}
+              <div className="p-4 sm:p-5 rounded-2xl bg-neutral-950/80 border border-neutral-800 space-y-3.5">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex items-center gap-2">
+                    <Eye className="w-4 h-4 text-[#ff4b77]" />
+                    <h3 className="text-xs sm:text-sm font-bold uppercase tracking-wider text-neutral-200">
+                      Live Storefront Preview
+                    </h3>
+                    {naturalDims && (
+                      <span className="px-2 py-0.5 rounded-md bg-neutral-900 border border-neutral-800 text-[10px] font-mono text-neutral-400">
+                        {naturalDims.w} × {naturalDims.h}px
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    {hasAnyOverlay && (
+                      <button
+                        type="button"
+                        onClick={handleClearOverlaysForPosterMode}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/30 text-amber-300 text-[11px] font-bold transition-colors cursor-pointer"
+                        title="Remove Title, Tag, Description & Buttons so a pre-designed poster graphic stays 100% clean and clickable"
+                      >
+                        <Eraser className="w-3.5 h-3.5" />
+                        <span>Clean Poster Mode (Clear Text)</span>
+                      </button>
+                    )}
+
+                    <div className="inline-flex p-0.5 rounded-lg bg-neutral-900 border border-neutral-800">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setPreviewMode("desktop");
+                          setNaturalDims(null);
+                        }}
+                        className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-bold transition-colors cursor-pointer ${
+                          previewMode === "desktop"
+                            ? "bg-[#8A1538] text-white"
+                            : "text-neutral-400 hover:text-white"
+                        }`}
+                      >
+                        <Monitor className="w-3 h-3" />
+                        <span>Desktop</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setPreviewMode("mobile");
+                          setNaturalDims(null);
+                        }}
+                        className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-bold transition-colors cursor-pointer ${
+                          previewMode === "mobile"
+                            ? "bg-[#8A1538] text-white"
+                            : "text-neutral-400 hover:text-white"
+                        }`}
+                      >
+                        <Smartphone className="w-3 h-3" />
+                        <span>Mobile</span>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Aspect-Matched Preview Stage */}
+                <div className="flex justify-center">
+                  <div
+                    className={`relative overflow-hidden rounded-2xl bg-neutral-900 border border-neutral-800 w-full transition-all ${
+                      previewMode === "desktop"
+                        ? "aspect-[1400/420] max-h-[260px]"
+                        : "max-w-[360px] aspect-[2/1]"
+                    }`}
+                  >
+                    {activePreviewImage ? (
+                      <>
+                        <Image
+                          src={activePreviewImage}
+                          alt={title || "Banner preview"}
+                          fill
+                          unoptimized
+                          onLoad={(e) => {
+                            const img = e.currentTarget;
+                            if (img.naturalWidth && img.naturalHeight) {
+                              setNaturalDims({ w: img.naturalWidth, h: img.naturalHeight });
+                            }
+                          }}
+                          className="object-cover object-center"
+                        />
+
+                        {(title.trim() || description.trim()) && (
+                          <div className="absolute inset-0 bg-gradient-to-r from-black/75 via-black/35 to-transparent z-10 pointer-events-none" />
+                        )}
+
+                        {(title.trim() || highlightedText.trim() || description.trim()) && (
+                          <div className="relative z-20 h-full flex flex-col justify-center px-5 sm:px-8 pb-8 max-w-lg space-y-1.5">
+                            {highlightedText.trim() && (
+                              <span className="inline-flex w-fit px-2.5 py-0.5 rounded-full bg-black/60 border border-white/20 text-amber-400 text-[10px] font-black uppercase tracking-wider">
+                                {highlightedText}
+                              </span>
+                            )}
+                            {title.trim() && (
+                              <p className="text-base sm:text-2xl font-black text-white leading-tight drop-shadow">
+                                {title}
+                              </p>
+                            )}
+                            {description.trim() && (
+                              <p className="text-[11px] sm:text-xs text-neutral-200 line-clamp-2 drop-shadow">
+                                {description}
+                              </p>
+                            )}
+                          </div>
+                        )}
+
+                        {(primaryCtaText.trim() || secondaryCtaText.trim()) && (
+                          <div className="absolute bottom-3 start-5 sm:start-8 z-20 flex items-center gap-2">
+                            {primaryCtaText.trim() && (
+                              <span className="px-3.5 py-1.5 rounded-full bg-[#8A1538] text-white text-[10px] sm:text-xs font-bold shadow">
+                                {primaryCtaText} →
+                              </span>
+                            )}
+                            {secondaryCtaText.trim() && (
+                              <span className="px-3.5 py-1.5 rounded-full bg-[#25D366] text-white text-[10px] sm:text-xs font-bold shadow">
+                                {secondaryCtaText}
+                              </span>
+                            )}
+                          </div>
+                        )}
+                      </>
+                    ) : (
+                      <div className="w-full h-full flex flex-col items-center justify-center text-neutral-500 p-4 text-center">
+                        <ImageIcon className="w-8 h-8 mb-2 opacity-50" />
+                        <p className="font-semibold text-neutral-400">
+                          Upload a Desktop Banner Image below to preview exact storefront framing
+                        </p>
+                        <p className="text-[11px] text-neutral-500 mt-0.5">
+                          Best size: 1400 × 420 px wide landscape (crop out any black screenshot bars)
+                        </p>
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                {/* Smart Quality / Poster Guidance Alerts */}
+                {isRatioWarning && (
+                  <div className="flex items-start gap-2.5 p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-200 text-[11px] leading-relaxed">
+                    <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+                    <span>
+                      <strong>Aspect Ratio Tip:</strong> This image is{" "}
+                      <span className="font-mono">{naturalDims?.w}×{naturalDims?.h}px</span> (taller than the wide banner frame). Crop tightly to ~<strong>1400 × 420 px</strong> without black top/bottom bars for a sharp edge-to-edge display.
+                    </span>
+                  </div>
+                )}
+
+                <p className="text-[11px] text-neutral-400 leading-relaxed">
+                  💡 <strong>Poster Graphic vs. Background Photo:</strong> If your banner artwork <em>already</em> has product prices &amp; promo text printed on it, click <strong>Clean Poster Mode (Clear Text)</strong> and only keep the <strong>Destination Link</strong> — the whole banner stays crystal clear and clickable with zero text overlap.
+                </p>
+              </div>
+
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
                 {/* Left Column (6 cols): Visual Graphics & Ordering */}
                 <div className="lg:col-span-6 space-y-6">
@@ -259,7 +464,7 @@ export function BannerForm({
                           ✨ Full Clarity HD: Banner is uploaded at original 100% resolution with zero compression.
                         </p>
                         <p className="text-[11px] text-neutral-500">
-                          Recommended: 1920x600px (16:5 or 16:9 ratio). Used on desktop, laptop, and tablet screens.
+                          Recommended: <strong className="text-neutral-300">1400 × 420 px</strong> (or ~16:5 wide landscape). Crop tightly to artwork edges with no black top/bottom bars.
                         </p>
                       </div>
 
@@ -279,7 +484,7 @@ export function BannerForm({
                           ✨ Full Clarity HD: Mobile banner is uploaded at original 100% resolution with zero compression.
                         </p>
                         <p className="text-[11px] text-neutral-500">
-                          Recommended: 800x600px or 4:3 ratio. Optimizes display and loading speed on mobile devices.
+                          Recommended: <strong className="text-neutral-300">800 × 400 px</strong> (2:1 landscape). Optimizes display and loading speed on mobile devices.
                         </p>
                       </div>
                     </div>

@@ -3,9 +3,13 @@ import { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import {
   getBanners,
+  getBrands,
   getCategories,
   getBestDeals,
+  getBestSellers,
   getFeaturedProducts,
+  getLatestProducts,
+  getNewArrivals,
   getSiteSettings,
   getTodayDeals,
 } from "@/lib/data";
@@ -13,7 +17,9 @@ import { AnnouncementBar } from "@/components/store/announcement-bar";
 import { MainNavbar } from "@/components/store/main-navbar";
 import { CategoryNav } from "@/components/store/category-nav";
 import { HeroSection } from "@/components/store/hero-section";
+import { BrandStrip } from "@/components/store/brand-strip";
 import { CategoryGrid } from "@/components/store/category-grid";
+import { HomepageSpotlight } from "@/components/store/homepage-spotlight";
 import { TodaysDeals } from "@/components/store/todays-deals";
 import { FeaturedSection } from "@/components/store/featured-section";
 import { TrustBar } from "@/components/store/trust-bar";
@@ -78,17 +84,33 @@ export default async function HomePage({
   const baseUrl = "https://mobiledealsqa.com";
 
   // Efficient parallel data fetching: single round-trip execution
-  const [categories, banners, bestDeals, todayDeals, featuredProducts, settings, tMeta, tCommon] =
-    await Promise.all([
-      getCategories(),
-      getBanners(),
-      getBestDeals(),
-      getTodayDeals(),
-      getFeaturedProducts(),
-      getSiteSettings(),
-      getTranslations({ locale, namespace: "metadata" }),
-      getTranslations({ locale, namespace: "common" }),
-    ]);
+  const [
+    categories,
+    brands,
+    banners,
+    bestDeals,
+    bestSellers,
+    todayDeals,
+    featuredProducts,
+    newArrivals,
+    latestProducts,
+    settings,
+    tMeta,
+    tCommon,
+  ] = await Promise.all([
+    getCategories(),
+    getBrands(),
+    getBanners(),
+    getBestDeals(),
+    getBestSellers(),
+    getTodayDeals(),
+    getFeaturedProducts(),
+    getNewArrivals(),
+    getLatestProducts(12),
+    getSiteSettings(),
+    getTranslations({ locale, namespace: "metadata" }),
+    getTranslations({ locale, namespace: "common" }),
+  ]);
 
   const localizedStoreName = tCommon("storeNameQatar");
   const localizedDescription = tMeta("siteDescription");
@@ -155,16 +177,30 @@ export default async function HomePage({
       {/* 3. Horizontal Category Navigation */}
       <CategoryNav categories={categories} />
 
-      {/* 4. Hero Section with Approved Qatar Maroon Design */}
+      {/* 4. Hero Section with Framed Banner & Slim Trust Bar */}
       <HeroSection
         banners={banners}
         whatsappNumber={settings.whatsapp_number}
       />
 
-      {/* 5. Shop by Category (Horizontal Grid) */}
+      {/* 5. Circular Brand Logos Strip (CMS-Managed via /admin/brands) */}
+      <BrandStrip brands={brands} mode="link" />
+
+      {/* 6. Shop by Category (Circular Bubbles + View More) */}
       <CategoryGrid categories={categories} />
 
-      {/* 6. Best Deals Section (Dynamic — only is_best_deal products, max 10) */}
+      {/* 7. 3-Column Feature Showcase: New & Trending | Hero Picks | In Focus (CMS Toggleable) */}
+      <HomepageSpotlight
+        newArrivals={newArrivals}
+        trendingProducts={bestSellers}
+        heroDeals={bestDeals.length > 0 ? bestDeals : todayDeals}
+        inFocus={featuredProducts}
+        fallbackProducts={latestProducts}
+        currency={settings.currency}
+        config={settings.homepage_spotlight}
+      />
+
+      {/* 8. Best Deals Section (Dynamic — only is_best_deal products, max 10) */}
       <TodaysDeals products={bestDeals} currency={settings.currency} />
 
       {/* 7. Featured Products Collection (if any active) */}

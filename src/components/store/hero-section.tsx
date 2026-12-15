@@ -4,14 +4,7 @@ import React, { useState, useEffect } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Banner } from "@/types/database";
 import { HeroBannerItem } from "./hero-banner-item";
-import {
-  ChevronLeft,
-  ChevronRight,
-  Truck,
-  Banknote,
-  PhoneCall,
-  ShieldCheck,
-} from "lucide-react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 
 interface HeroSectionProps {
   banners?: Banner[];
@@ -167,23 +160,15 @@ export function HeroSection({
   // Calculate real active dot index (0-based)
   const activeDotIndex = (currentIdx - 1 + count) % count;
 
-  // Trust items shown under hero (matching referral: 4 in a clean row)
-  const trustFeatures = [
-    { icon: Truck, line1: t("trustFastDeliveryLine1"), line2: t("trustFastDeliveryLine2") },
-    { icon: Banknote, line1: t("trustCodLine1"), line2: t("trustCodLine2") },
-    { icon: PhoneCall, line1: t("trustWhatsappLine1"), line2: t("trustWhatsappLine2") },
-    { icon: ShieldCheck, line1: t("trustGenuineLine1"), line2: t("trustGenuineLine2") },
-  ];
-
   return (
-    <section className="relative overflow-hidden bg-white pb-3 sm:pb-8">
-      {/* 1. Hero Carousel (With mobile rounded corners and subtle side margin matching referral) */}
-      <div className="px-3 sm:px-0">
+    <section className="relative overflow-hidden bg-white pt-2.5 sm:pt-4 pb-1 sm:pb-2">
+      {/* 1. Framed Hero Carousel (Clean Al Anees–style retail framing on desktop & mobile) */}
+      <div className="max-w-7xl mx-auto px-3 sm:px-6">
         <div
           onTouchStart={handleTouchStart}
           onTouchMove={handleTouchMove}
           onTouchEnd={handleTouchEnd}
-          className="relative w-full overflow-hidden rounded-2xl sm:rounded-none bg-neutral-950 group select-none shadow-sm sm:shadow-none"
+          className="relative w-full overflow-hidden rounded-2xl bg-neutral-950 group select-none shadow-sm border border-neutral-200/60"
         >
           {/* Unidirectional Infinite Sliding Track */}
           <div
@@ -210,21 +195,21 @@ export function HeroSection({
               <button
                 onClick={handlePrev}
                 aria-label={t("previousBanner")}
-                className="hidden sm:flex absolute start-3 sm:start-6 top-1/2 -translate-y-1/2 z-30 p-2.5 sm:p-3.5 rounded-full bg-neutral-950/70 hover:bg-neutral-950 text-white border border-white/20 transition-all opacity-0 group-hover:opacity-100 cursor-pointer shadow-2xl active:scale-90"
+                className="hidden sm:flex absolute start-3 sm:start-5 top-1/2 -translate-y-1/2 z-30 p-2.5 sm:p-3 rounded-full bg-neutral-950/70 hover:bg-neutral-950 text-white border border-white/20 transition-all opacity-0 group-hover:opacity-100 cursor-pointer shadow-2xl active:scale-90"
               >
-                <ChevronLeft className="w-5 h-5 sm:w-6 sm:h-6 rtl:rotate-180" />
+                <ChevronLeft className="w-5 h-5 rtl:rotate-180" />
               </button>
 
               <button
                 onClick={handleNext}
                 aria-label={t("nextBanner")}
-                className="hidden sm:flex absolute end-3 sm:end-6 top-1/2 -translate-y-1/2 z-30 p-2.5 sm:p-3.5 rounded-full bg-neutral-950/70 hover:bg-neutral-950 text-white border border-white/20 transition-all opacity-0 group-hover:opacity-100 cursor-pointer shadow-2xl active:scale-90"
+                className="hidden sm:flex absolute end-3 sm:end-5 top-1/2 -translate-y-1/2 z-30 p-2.5 sm:p-3 rounded-full bg-neutral-950/70 hover:bg-neutral-950 text-white border border-white/20 transition-all opacity-0 group-hover:opacity-100 cursor-pointer shadow-2xl active:scale-90"
               >
-                <ChevronRight className="w-5 h-5 sm:w-6 sm:h-6 rtl:rotate-180" />
+                <ChevronRight className="w-5 h-5 rtl:rotate-180" />
               </button>
 
               {/* Indicator Dots: inline-end-aligned on mobile to not obstruct bottom-start buttons, centered on desktop */}
-              <div className="absolute bottom-3.5 sm:bottom-6 end-3.5 sm:end-auto sm:left-1/2 sm:-translate-x-1/2 z-30 flex items-center gap-1.5 sm:gap-2 bg-neutral-950/70 px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-full border border-white/15">
+              <div className="absolute bottom-3 sm:bottom-4 end-3 sm:end-auto sm:left-1/2 sm:-translate-x-1/2 z-30 flex items-center gap-1.5 sm:gap-2 bg-neutral-950/70 px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-full border border-white/15">
                 {activeBanners.map((_, idx) => (
                   <button
                     key={idx}
@@ -243,29 +228,6 @@ export function HeroSection({
               </div>
             </>
           )}
-        </div>
-      </div>
-
-      {/* 2. 4-Column Trust Strip Under Hero (Matching Referral Structure) */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-4 sm:pt-6">
-        <div className="grid grid-cols-4 gap-1 sm:gap-4 text-center">
-          {trustFeatures.map((item, idx) => {
-            const Icon = item.icon;
-            return (
-              <div
-                key={idx}
-                className="flex flex-col items-center justify-center p-1 sm:p-4 rounded-xl sm:rounded-2xl bg-transparent sm:bg-neutral-50/80 sm:border sm:border-neutral-100 transition-colors"
-              >
-                <div className="p-1 sm:p-2.5 rounded-xl text-[#8A1538] mb-1">
-                  <Icon className="w-5 h-5 sm:w-6 sm:h-6 stroke-[1.75]" />
-                </div>
-                <div className="text-[10px] sm:text-xs font-semibold text-neutral-800 leading-tight">
-                  <p>{item.line1}</p>
-                  <p>{item.line2}</p>
-                </div>
-              </div>
-            );
-          })}
         </div>
       </div>
     </section>

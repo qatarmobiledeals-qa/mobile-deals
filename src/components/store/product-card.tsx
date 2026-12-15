@@ -71,6 +71,11 @@ export function ProductCard({ product, currency = "QAR", priority = false }: Pro
     topBadge = { text: badgeTextTrimmed, variant: "default" };
   }
 
+  const discountPercent =
+    product.compare_at_price && product.compare_at_price > product.price
+      ? Math.round(((product.compare_at_price - product.price) / product.compare_at_price) * 100)
+      : 0;
+
   const handleAddToCart = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
@@ -89,7 +94,18 @@ export function ProductCard({ product, currency = "QAR", priority = false }: Pro
   const handleWishlistClick = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
-    toggleWishlist(product.id);
+    toggleWishlist(product.id, {
+      id: product.id,
+      name: product.name,
+      name_ar: product.name_ar ?? null,
+      slug: product.slug,
+      price: product.price,
+      compare_at_price: product.compare_at_price ?? null,
+      imageUrl: optimizedImgUrl,
+      brandName: product.brand?.name ?? null,
+      brandNameAr: product.brand?.name_ar ?? null,
+      stock: product.stock,
+    });
   };
 
   return (
@@ -97,14 +113,14 @@ export function ProductCard({ product, currency = "QAR", priority = false }: Pro
 
       {/* ── Image area with overlaid badge & wishlist ── */}
       <Link href={`/products/${product.slug}`} className="block relative shrink-0">
-        <div className="relative w-full aspect-square bg-gradient-to-b from-neutral-50/80 via-white to-neutral-50/40">
+        <div className="relative w-full aspect-square bg-[#F4F5F7] overflow-hidden">
           {primaryImage ? (
             <Image
               src={optimizedImgUrl}
               alt={primaryAlt}
               fill
               sizes="(max-width: 640px) 180px, (max-width: 1024px) 260px, 300px"
-              className="object-contain p-3 group-hover:scale-105 transition-transform duration-300 ease-out"
+              className="object-contain p-3 mix-blend-multiply group-hover:scale-105 transition-transform duration-300 ease-out"
               {...(priority ? { priority: true } : { loading: "lazy" })}
             />
           ) : (
@@ -113,23 +129,32 @@ export function ProductCard({ product, currency = "QAR", priority = false }: Pro
             </div>
           )}
 
-          {/* Deal Badge — top-start overlay on image */}
-          {topBadge && (
-            <span
-              className={`absolute top-2 start-2 z-10 inline-flex items-center px-2 py-0.5 rounded-full text-[8px] sm:text-[9px] font-black tracking-wider uppercase shadow-sm ${
-                topBadge.variant === "preorder"
-                  ? "bg-[#C8102E] text-white border border-[#C8102E]"
-                  : topBadge.variant === "discount"
-                  ? "bg-rose-50 text-[#8A1538] border border-rose-200/80"
-                  : topBadge.variant === "deal"
-                  ? "bg-amber-50 text-amber-800 border border-amber-200/80"
-                  : topBadge.variant === "new"
-                  ? "bg-blue-50 text-blue-700 border border-blue-200/80"
-                  : "bg-neutral-100 text-neutral-800 border border-neutral-200"
-              }`}
-            >
-              {topBadge.text}
-            </span>
+          {/* Deal / Discount Badge — top-start overlay on image */}
+          {(topBadge || discountPercent > 0) && (
+            <div className="absolute top-2 start-2 z-10 flex flex-wrap items-center gap-1 max-w-[72%]">
+              {discountPercent > 0 && (
+                <span className="inline-flex items-center px-1.5 py-0.5 rounded-full bg-[#C8102E] text-white text-[8px] sm:text-[9px] font-black tracking-wide shadow-sm">
+                  -{discountPercent}%
+                </span>
+              )}
+              {topBadge && (
+                <span
+                  className={`inline-flex items-center px-2 py-0.5 rounded-full text-[8px] sm:text-[9px] font-black tracking-wider uppercase shadow-sm ${
+                    topBadge.variant === "preorder"
+                      ? "bg-[#C8102E] text-white border border-[#C8102E]"
+                      : topBadge.variant === "discount"
+                      ? "bg-rose-50 text-[#8A1538] border border-rose-200/80"
+                      : topBadge.variant === "deal"
+                      ? "bg-amber-50 text-amber-800 border border-amber-200/80"
+                      : topBadge.variant === "new"
+                      ? "bg-[#FFE01B] text-neutral-950 border border-[#FACC15]"
+                      : "bg-neutral-100 text-neutral-800 border border-neutral-200"
+                  }`}
+                >
+                  {topBadge.text}
+                </span>
+              )}
+            </div>
           )}
 
           {/* Wishlist — top-end overlay on image */}

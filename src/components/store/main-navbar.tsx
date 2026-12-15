@@ -167,8 +167,8 @@ export function MainNavbar({ whatsappNumber = "+97455000000", currency = "QAR" }
     }
   }, [restoreTriggerFocusOnce]);
   
-  const { totalItems } = useCart();
-  const { totalWishlist } = useWishlist();
+  const { totalItems, openDrawer: openCartDrawer } = useCart();
+  const { totalWishlist, openDrawer: openWishlistDrawer } = useWishlist();
 
   // Fetch 4 matching or related products from API
   const fetchProducts = React.useCallback(async (query: string) => {
@@ -606,23 +606,41 @@ export function MainNavbar({ whatsappNumber = "+97455000000", currency = "QAR" }
             <Logo size="md" />
           </div>
 
-          {/* End: Language Switcher + Cart Button + Hamburger Menu Button */}
-          <div className="flex items-center gap-1.5">
+          {/* End: Language Switcher + Wishlist + Cart Button + Hamburger Menu Button */}
+          <div className="flex items-center gap-1">
             <Suspense fallback={null}>
               <LanguageSwitcher variant="subtle" className="text-xs" />
             </Suspense>
 
-            {/* Cart Button with Red Count Badge */}
-            <Link
-              href="/cart"
-              className="relative p-2 text-neutral-800 hover:text-[#8A1538] active:scale-95 transition-all"
+            {/* Mobile Wishlist Drawer Trigger */}
+            <button
+              type="button"
+              onClick={() => openWishlistDrawer?.()}
+              className="relative p-2 text-neutral-800 hover:text-[#8A1538] active:scale-95 transition-all cursor-pointer"
+              title={tNav("wishlist")}
+              aria-label={tNav("openWishlist")}
+            >
+              <Heart className="w-5.5 h-5.5" />
+              {totalWishlist > 0 && (
+                <span className="absolute top-0.5 end-0.5 bg-[#8A1538] text-white text-[10px] font-bold h-4 min-w-4 px-1 rounded-full flex items-center justify-center shadow-xs">
+                  {totalWishlist}
+                </span>
+              )}
+            </button>
+
+            {/* Cart Drawer Trigger with Red Count Badge */}
+            <button
+              type="button"
+              onClick={() => openCartDrawer?.()}
+              className="relative p-2 text-neutral-800 hover:text-[#8A1538] active:scale-95 transition-all cursor-pointer"
               title={tNav("shoppingCart")}
+              aria-label={tNav("openCart")}
             >
               <ShoppingCart className="w-6 h-6" />
               <span className="absolute top-0.5 end-0.5 bg-[#8A1538] text-white text-[10px] font-bold h-4 min-w-4 px-1 rounded-full flex items-center justify-center shadow-xs">
                 {totalItems}
               </span>
-            </Link>
+            </button>
 
             {/* Mobile Menu Trigger Button */}
             <button
@@ -707,11 +725,13 @@ export function MainNavbar({ whatsappNumber = "+97455000000", currency = "QAR" }
               <LanguageSwitcher variant="pill" className="shrink-0" />
             </Suspense>
 
-            {/* Wishlist */}
-            <Link
-              href="/#deals"
-              className="relative flex flex-col items-center text-neutral-700 hover:text-[#8A1538] transition-colors p-1"
+            {/* Wishlist Slide-Over Drawer Button */}
+            <button
+              type="button"
+              onClick={() => openWishlistDrawer?.()}
+              className="relative flex flex-col items-center text-neutral-700 hover:text-[#8A1538] transition-colors p-1 cursor-pointer"
               title={tNav("wishlist")}
+              aria-label={tNav("openWishlist")}
             >
               <div className="relative">
                 <Heart className="w-5 h-5 text-neutral-600 hover:text-[#8A1538]" />
@@ -722,13 +742,15 @@ export function MainNavbar({ whatsappNumber = "+97455000000", currency = "QAR" }
                 )}
               </div>
               <span className="text-[11px] font-medium hidden lg:inline mt-0.5">{tNav("wishlist")}</span>
-            </Link>
+            </button>
 
-            {/* Cart Button */}
-            <Link
-              href="/cart"
-              className="relative flex flex-col items-center text-neutral-700 hover:text-[#8A1538] transition-colors p-1"
+            {/* Cart Slide-Over Drawer Button */}
+            <button
+              type="button"
+              onClick={() => openCartDrawer?.()}
+              className="relative flex flex-col items-center text-neutral-700 hover:text-[#8A1538] transition-colors p-1 cursor-pointer"
               title={tNav("shoppingCart")}
+              aria-label={tNav("openCart")}
             >
               <div className="relative">
                 <ShoppingCart className="w-5 h-5 text-neutral-600 hover:text-[#8A1538]" />
@@ -737,7 +759,7 @@ export function MainNavbar({ whatsappNumber = "+97455000000", currency = "QAR" }
                 </span>
               </div>
               <span className="text-[11px] font-medium hidden lg:inline mt-0.5">{tNav("cart")}</span>
-            </Link>
+            </button>
 
             {/* WhatsApp Order CTA Button */}
             <a

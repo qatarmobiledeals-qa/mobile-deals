@@ -59,6 +59,13 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
       { title: "Secure Ordering", title_ar: "طلب آمن ومضمون", subtitle: "Cash on Delivery verified", subtitle_ar: "دفع نقدي موثوق عند الاستلام", icon: "shield-check" },
     ],
   },
+  homepage_spotlight: {
+    enabled: true,
+    show_new_badge: true,
+    show_new_trending_col: true,
+    show_hero_picks_col: true,
+    show_in_focus_col: true,
+  },
 };
 
 /**
@@ -189,22 +196,109 @@ export async function getBestDeals(): Promise<Product[]> {
 }
 
 /**
- * Fetch all active brands sorted by name.
+ * Fetch New Arrival products (is_new_arrival = true), max 8.
+ */
+export async function getNewArrivals(): Promise<Product[]> {
+  try {
+    const supabase = createPublicClient();
+    const { data, error } = await supabase
+      .from("products")
+      .select(PRODUCT_LIST_SELECT)
+      .eq("is_active", true)
+      .eq("is_new_arrival", true)
+      .order("created_at", { ascending: false })
+      .limit(8);
+
+    if (error) {
+      return [];
+    }
+
+    return (data as unknown as Product[]) || [];
+  } catch (err) {
+    console.warn("Could not fetch new arrivals:", err);
+    return [];
+  }
+}
+
+/**
+ * Fetch Best Seller / Trending products (is_best_seller = true), max 8.
+ */
+export async function getBestSellers(): Promise<Product[]> {
+  try {
+    const supabase = createPublicClient();
+    const { data, error } = await supabase
+      .from("products")
+      .select(PRODUCT_LIST_SELECT)
+      .eq("is_active", true)
+      .eq("is_best_seller", true)
+      .order("created_at", { ascending: false })
+      .limit(8);
+
+    if (error) {
+      return [];
+    }
+
+    return (data as unknown as Product[]) || [];
+  } catch (err) {
+    console.warn("Could not fetch best sellers:", err);
+    return [];
+  }
+}
+
+/**
+ * Fetch latest active products as a lightweight spotlight fallback, max 12.
+ */
+export async function getLatestProducts(limit = 12): Promise<Product[]> {
+  try {
+    const supabase = createPublicClient();
+    const { data, error } = await supabase
+      .from("products")
+      .select(PRODUCT_LIST_SELECT)
+      .eq("is_active", true)
+      .order("created_at", { ascending: false })
+      .limit(limit);
+
+    if (error) {
+      return [];
+    }
+
+    return (data as unknown as Product[]) || [];
+  } catch (err) {
+    console.warn("Could not fetch latest products:", err);
+    return [];
+  }
+}
+
+/**
+ * Fetch all active brands sorted by CMS display_order then name.
+ * Gracefully falls back if optional display_order/bg_color columns are not yet migrated.
  */
 export async function getBrands(): Promise<Brand[]> {
   try {
     const supabase = createPublicClient();
     const { data, error } = await supabase
       .from("brands")
+      .select("id, name, name_ar, slug, logo_url, display_order, bg_color, is_active")
+      .eq("is_active", true)
+      .order("display_order", { ascending: true })
+      .order("name", { ascending: true });
+
+    if (!error) {
+      return (data as Brand[]) || [];
+    }
+
+    // Backwards-compatible fallback when SQL migration hasn't been applied yet
+    const fallback = await supabase
+      .from("brands")
       .select("id, name, name_ar, slug, logo_url, is_active")
       .eq("is_active", true)
       .order("name", { ascending: true });
 
-    if (error) {
+    if (fallback.error) {
       return [];
     }
 
-    return (data as Brand[]) || [];
+    return (fallback.data as Brand[]) || [];
   } catch (err) {
     console.warn("Could not fetch brands:", err);
     return [];
@@ -231,6 +325,71 @@ export async function getAllProducts(): Promise<Product[]> {
     return (data as unknown as Product[]) || [];
   } catch (err) {
     console.warn("Could not fetch all products:", err);
+    return [];
+  }
+}
+
+/**
+ * Fetch related active products (same category first, then same brand or featured), excluding current product.
+ */
+export async function getRelatedProducts(
+  productId: string,
+  categoryId?: string | null,
+  brandId?: string | null,
+  limit = 5
+): Promise<Product[]> {
+  try {
+    const supabase = createPublicClient();
+    const collected: Product[] = [];
+    const seen = new Set<string>([productId]);
+
+    const pushUnique = (rows: Product[]) => {
+      for (const row of rows) {
+        if (collected.length >= limit) break;
+        if (!row?.id || seen.has(row.id)) continue;
+        seen.add(row.id);
+        collected.push(row);
+      }
+    };
+
+    if (categoryId) {
+      const { data } = await supabase
+        .from("products")
+        .select(PRODUCT_LIST_SELECT)
+        .eq("is_active", true)
+        .eq("category_id", categoryId)
+        .neq("id", productId)
+        .order("created_at", { ascending: false })
+        .limit(limit);
+      pushUnique((data as unknown as Product[]) || []);
+    }
+
+    if (collected.length < limit && brandId) {
+      const { data } = await supabase
+        .from("products")
+        .select(PRODUCT_LIST_SELECT)
+        .eq("is_active", true)
+        .eq("brand_id", brandId)
+        .neq("id", productId)
+        .order("created_at", { ascending: false })
+        .limit(limit);
+      pushUnique((data as unknown as Product[]) || []);
+    }
+
+    if (collected.length < limit) {
+      const { data } = await supabase
+        .from("products")
+        .select(PRODUCT_LIST_SELECT)
+        .eq("is_active", true)
+        .neq("id", productId)
+        .order("created_at", { ascending: false })
+        .limit(limit + 2);
+      pushUnique((data as unknown as Product[]) || []);
+    }
+
+    return collected.slice(0, limit);
+  } catch (err) {
+    console.warn("Could not fetch related products:", err);
     return [];
   }
 }
@@ -359,6 +518,11 @@ export async function getSiteSettings(): Promise<SiteSettings> {
         merged.announcement_bar = row.value as SiteSettings["announcement_bar"];
       } else if (row.key === "trust_badges" && typeof row.value === "object") {
         merged.trust_badges = row.value as SiteSettings["trust_badges"];
+      } else if (row.key === "homepage_spotlight" && typeof row.value === "object") {
+        merged.homepage_spotlight = {
+          ...DEFAULT_SITE_SETTINGS.homepage_spotlight!,
+          ...(row.value as SiteSettings["homepage_spotlight"]),
+        };
       }
     });
 

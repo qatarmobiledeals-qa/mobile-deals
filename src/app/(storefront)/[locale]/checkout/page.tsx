@@ -25,6 +25,7 @@ import {
   Zap,
   Navigation,
   LocateFixed,
+  Info,
 } from "lucide-react";
 
 const STORE_LAT = 25.35706;
@@ -626,6 +627,14 @@ function CheckoutContent() {
               <p className="text-xs text-neutral-600 leading-relaxed">
                 {tCheckout("locationDeliveryDesc")}
               </p>
+
+              {/* Accessories Above 99 QAR Free Delivery Note */}
+              <div className="flex items-start gap-2 px-3.5 py-2.5 rounded-xl bg-[#8A1538]/[0.05] border border-[#8A1538]/15 text-xs text-neutral-700 leading-relaxed">
+                <Info className="w-4 h-4 text-[#8A1538] shrink-0 mt-0.5" />
+                <span className="font-semibold">
+                  {tCheckout("accessoriesFreeDeliveryNote")}
+                </span>
+              </div>
 
               {locationState.status === "idle" && (
                 <button
