@@ -10,7 +10,7 @@ import { formatPrice } from "@/lib/formatters";
 import { useCart } from "@/hooks/use-cart";
 import { useWishlist } from "@/hooks/use-wishlist";
 import { getOptimizedImageUrl } from "@/lib/cloudinary";
-import { generateProductWhatsAppUrl, generatePreorderWhatsAppUrl } from "@/lib/whatsapp";
+import { generateProductWhatsAppUrl, generatePreorderWhatsAppUrl, formatWhatsAppNumber } from "@/lib/whatsapp";
 import {
   ShoppingCart,
   Truck,
@@ -229,7 +229,7 @@ export function ProductDetailsClient({
   const whatsAppUrl = isPreorder
     ? preorderWhatsAppUrl
     : isOutOfStock
-    ? `https://wa.me/${whatsappNumber.replace(/\D/g, "")}?text=${encodeURIComponent(
+    ? `https://wa.me/${formatWhatsAppNumber(whatsappNumber)}?text=${encodeURIComponent(
         tProduct("stockEnquiryWhatsappMessage", { product: productEnquiryLabel })
       )}`
     : generateProductWhatsAppUrl({

@@ -3,6 +3,7 @@
 import React, { useState, useMemo } from "react";
 import Link from "next/link";
 import { Order } from "@/types/database";
+import { formatWhatsAppNumber } from "@/lib/whatsapp";
 import { OrderStatusSelect } from "./order-status-select";
 import { OrderReceiptModal } from "./order-receipt-modal";
 import {
@@ -127,7 +128,7 @@ export function OrderTableClient({ initialOrders }: OrderTableClientProps) {
               </thead>
               <tbody className="divide-y divide-neutral-800/60 font-medium text-neutral-300">
                 {filteredOrders.map((order) => {
-                  const whatsappClean = order.customer_phone.replace(/[^\d]/g, "");
+                  const whatsappClean = formatWhatsAppNumber(order.customer_phone);
 
                   return (
                     <tr key={order.id} className="hover:bg-neutral-800/40">

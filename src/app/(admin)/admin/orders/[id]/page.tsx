@@ -3,6 +3,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { notFound } from "next/navigation";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { formatWhatsAppNumber } from "@/lib/whatsapp";
 import { OrderStatusSelect } from "@/components/admin/order-status-select";
 import { OrderReceiptModal } from "@/components/admin/order-receipt-modal";
 import { Order } from "@/types/database";
@@ -41,7 +42,7 @@ export default async function AdminOrderDetailPage({
   }
 
   const order = orderData as Order;
-  const whatsappClean = order.customer_phone.replace(/[^\d]/g, "");
+  const whatsappClean = formatWhatsAppNumber(order.customer_phone);
 
   const statusColors: Record<string, string> = {
     pending: "bg-amber-500/10 border-amber-500/30 text-amber-400",

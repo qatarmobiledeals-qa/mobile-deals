@@ -2,6 +2,7 @@ import React from "react";
 import { Metadata } from "next";
 import Link from "next/link";
 import { getSiteSettings, getCategories } from "@/lib/data";
+import { formatWhatsAppNumber } from "@/lib/whatsapp";
 import { AnnouncementBar } from "@/components/store/announcement-bar";
 import { MainNavbar } from "@/components/store/main-navbar";
 import { CategoryNav } from "@/components/store/category-nav";
@@ -73,9 +74,7 @@ export default async function AboutPage() {
     getCategories(),
   ]);
 
-  const whatsappCleanNumber = (settings.whatsapp_number || "")
-    .replace(/[^0-9]/g, "")
-    .replace(/^0+/, "");
+  const whatsappCleanNumber = formatWhatsAppNumber(settings.whatsapp_number || "");
 
   const whatsappUrl = `https://wa.me/${whatsappCleanNumber}?text=${encodeURIComponent(
     "Hello Mobile Deals Qatar, I would like to inquire about your products."

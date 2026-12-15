@@ -7,6 +7,7 @@ import { Category } from "@/types/database";
 import { Logo } from "@/components/ui/logo";
 import { Mail, MapPin, Phone, ChevronDown } from "lucide-react";
 import { resolveCategoryContent } from "@/lib/i18n/content-resolver";
+import { formatWhatsAppNumber, formatDisplayWhatsAppNumber } from "@/lib/whatsapp";
 
 interface FooterProps {
   whatsappNumber?: string;
@@ -39,7 +40,8 @@ export function Footer({
     }));
   };
 
-  const whatsappCleanNumber = whatsappNumber.replace(/[^\d]/g, "");
+  const whatsappCleanNumber = formatWhatsAppNumber(whatsappNumber);
+  const displayWhatsappNumber = formatDisplayWhatsAppNumber(whatsappNumber);
   const displayCategories =
     categories.length > 0
       ? categories.slice(0, 7).map((cat) => ({
@@ -229,7 +231,7 @@ export function Footer({
                 </div>
                 <div className="flex items-center gap-2">
                   <Phone className="w-4 h-4 text-[#8A1538] shrink-0" />
-                  <span dir="ltr">{whatsappNumber}</span>
+                  <span dir="ltr">{displayWhatsappNumber}</span>
                 </div>
                 <div className="flex items-center gap-2">
                   <Mail className="w-4 h-4 text-[#8A1538] shrink-0" />

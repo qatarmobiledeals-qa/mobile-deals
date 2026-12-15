@@ -1,6 +1,7 @@
 import React from "react";
 import Link from "next/link";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { formatWhatsAppNumber } from "@/lib/whatsapp";
 import { DashboardCharts } from "@/components/admin/dashboard-charts";
 import {
   Package,
@@ -230,7 +231,7 @@ export default async function AdminDashboardPage() {
                 </thead>
                 <tbody className="divide-y divide-neutral-800/60 font-medium text-neutral-300">
                   {orders.slice(0, 6).map((order) => {
-                    const whatsappClean = order.customer_phone.replace(/[^\d]/g, "");
+                    const whatsappClean = formatWhatsAppNumber(order.customer_phone);
                     const itemsSummary = order.order_items?.map((it: { product_name: string }) => it.product_name).join(", ");
 
                     const statusBadgeColors: Record<string, string> = {

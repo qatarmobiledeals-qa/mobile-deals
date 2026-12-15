@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import { Home, ShoppingBag, LayoutGrid, ShoppingCart } from "lucide-react";
 import { WhatsAppIcon } from "@/components/ui/whatsapp-icon";
 import { useCart } from "@/hooks/use-cart";
+import { formatWhatsAppNumber } from "@/lib/whatsapp";
 
 interface MobileBottomNavProps {
   whatsappNumber?: string;
@@ -26,7 +27,7 @@ export function MobileBottomNav({
   const pathname = usePathname();
   const t = useTranslations("mobileNav");
   const { totalItems } = useCart();
-  const whatsappCleanNumber = whatsappNumber.replace(/[^\d]/g, "");
+  const whatsappCleanNumber = formatWhatsAppNumber(whatsappNumber);
 
   const navItems: NavItem[] = [
     {

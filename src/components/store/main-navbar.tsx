@@ -13,6 +13,7 @@ import { useWishlist } from "@/hooks/use-wishlist";
 import { LanguageSwitcher } from "@/components/ui/language-switcher";
 import { resolveBrandContent, resolveProductImageAlt, resolveTextField } from "@/lib/i18n/content-resolver";
 import { formatPrice } from "@/lib/formatters";
+import { formatWhatsAppNumber } from "@/lib/whatsapp";
 import type { Brand, ProductImage } from "@/types/database";
 
 export type DrawerPhase = "closed" | "opening" | "open" | "closing";
@@ -594,7 +595,7 @@ export function MainNavbar({ whatsappNumber = "+97455000000", currency = "QAR" }
     );
   };
 
-  const whatsappCleanNumber = whatsappNumber.replace(/[^\d]/g, "");
+  const whatsappCleanNumber = formatWhatsAppNumber(whatsappNumber);
 
   return (
     <header className="sticky top-0 z-40 bg-white border-b border-neutral-100 shadow-2xs w-full max-w-full overflow-x-clip">

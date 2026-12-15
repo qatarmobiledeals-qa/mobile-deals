@@ -1,4 +1,5 @@
 import { Order, OrderItem } from "@/types/database";
+import { formatWhatsAppNumber } from "@/lib/whatsapp";
 
 interface SendOrderEmailParams {
   order: Order;
@@ -70,7 +71,7 @@ export async function sendOrderEmails({ order, items }: SendOrderEmailParams) {
     minute: "2-digit",
   });
 
-  const rawPhone = order.customer_phone.replace(/[^\d]/g, "");
+  const rawPhone = formatWhatsAppNumber(order.customer_phone);
   const whatsappUrl = `https://wa.me/${rawPhone}?text=${encodeURIComponent(
     `Hello ${order.customer_name} 👋\nThank you for your Cash on Delivery order #${order.order_reference} at Mobile Deals Qatar (Total: QAR ${order.total.toLocaleString()}).\nWe are preparing your delivery!`
   )}`;

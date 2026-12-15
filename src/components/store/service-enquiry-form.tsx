@@ -23,6 +23,7 @@ import {
 import { WhatsAppIcon } from "@/components/ui/whatsapp-icon";
 
 import { createServiceEnquiryAction } from "@/app/actions/admin";
+import { formatWhatsAppNumber, formatDisplayWhatsAppNumber } from "@/lib/whatsapp";
 
 interface ServiceEnquiryFormProps {
   whatsappNumber?: string;
@@ -121,7 +122,8 @@ export function ServiceEnquiryForm({
   const [submittedUrl, setSubmittedUrl] = useState<string | null>(null);
   const [savedRefNo, setSavedRefNo] = useState<string | null>(null);
 
-  const cleanWhatsappNumber = whatsappNumber.replace(/[^\d]/g, "");
+  const cleanWhatsappNumber = formatWhatsAppNumber(whatsappNumber);
+  const displayWhatsappNumber = formatDisplayWhatsAppNumber(whatsappNumber);
 
   const validateForm = () => {
     const newErrors: Record<string, string> = {};
@@ -281,7 +283,7 @@ export function ServiceEnquiryForm({
             </div>
             <div>
               <p className="text-xs font-bold text-white">Direct WhatsApp</p>
-              <p className="text-[11px] text-neutral-400">{whatsappNumber}</p>
+              <p className="text-[11px] text-neutral-400" dir="ltr">{displayWhatsappNumber}</p>
             </div>
             <a
               href={`https://wa.me/${cleanWhatsappNumber}?text=Hello%20Mobile%20Deals%20Support`}

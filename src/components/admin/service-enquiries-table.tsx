@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { ServiceEnquiry, ServiceEnquiryStatus } from "@/types/database";
+import { formatWhatsAppNumber } from "@/lib/whatsapp";
 import {
   updateServiceEnquiryStatusAction,
   deleteServiceEnquiryAction,
@@ -328,7 +329,7 @@ export function ServiceEnquiriesTable({
               </thead>
               <tbody className="divide-y divide-neutral-800/60">
                 {filteredEnquiries.map((enquiry) => {
-                  const cleanPhone = enquiry.customer_phone?.replace(/[^\d]/g, "") || "";
+                  const cleanPhone = formatWhatsAppNumber(enquiry.customer_phone || "");
                   const waUrl = `https://wa.me/${cleanPhone}?text=${encodeURIComponent(
                     `Hello ${enquiry.customer_name} 👋 Regarding your Service Enquiry #${enquiry.reference_no} for ${enquiry.product_name}:`
                   )}`;
@@ -520,7 +521,7 @@ export function ServiceEnquiriesTable({
                 {/* Quick WhatsApp Link Button */}
                 <div className="pt-2 border-t border-neutral-800/80 flex items-center gap-2">
                   <a
-                    href={`https://wa.me/${selectedEnquiry.customer_phone.replace(/[^\d]/g, "")}?text=${encodeURIComponent(
+                    href={`https://wa.me/${formatWhatsAppNumber(selectedEnquiry.customer_phone)}?text=${encodeURIComponent(
                       `Hello ${selectedEnquiry.customer_name} 👋 Regarding your Service Enquiry #${selectedEnquiry.reference_no} at Mobile Deals Qatar:`
                     )}`}
                     target="_blank"

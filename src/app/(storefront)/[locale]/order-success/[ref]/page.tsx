@@ -3,6 +3,7 @@ import { Link } from "@/i18n/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { createClient } from "@/lib/supabase/server";
 import { getSiteSettings } from "@/lib/data";
+import { formatWhatsAppNumber } from "@/lib/whatsapp";
 import { formatPrice } from "@/lib/formatters";
 import { resolveTextField } from "@/lib/i18n/content-resolver";
 import { Logo } from "@/components/ui/logo";
@@ -97,10 +98,7 @@ export default async function OrderSuccessPage({ params }: OrderSuccessPageProps
     }
   }
 
-  const whatsappCleanNumber = (settings.whatsapp_number || "+97455000000").replace(
-    /[^\d]/g,
-    ""
-  );
+  const whatsappCleanNumber = formatWhatsAppNumber(settings.whatsapp_number || "+97455000000");
 
   const whatsappConfirmUrl = `https://wa.me/${whatsappCleanNumber}?text=${encodeURIComponent(
     tSuccess("whatsappConfirmMessage", { ref })

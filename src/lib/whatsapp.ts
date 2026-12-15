@@ -3,13 +3,33 @@ import { formatPrice } from "./formatters";
 import { resolveTextField } from "./i18n/content-resolver";
 
 export const formatWhatsAppNumber = (rawNumber: string): string => {
-  // Remove non-digit characters except leading +
-  const cleaned = rawNumber.replace(/[^\d]/g, "");
-  // Default Qatar country code if missing
-  if (cleaned.length === 8) {
-    return `974${cleaned}`;
+  // Remove all non-digit characters
+  const cleaned = (rawNumber || "").replace(/[^\d]/g, "");
+  if (!cleaned) return "97455000000";
+  // Strip international dialing prefix "00" if present (e.g. 0097433626937 -> 97433626937)
+  const normalized = cleaned.startsWith("00") ? cleaned.slice(2) : cleaned;
+  // Default Qatar country code (974) for 8-digit local numbers
+  if (normalized.length === 8) {
+    return `974${normalized}`;
   }
-  return cleaned;
+  return normalized;
+};
+
+export const formatDisplayWhatsAppNumber = (rawNumber: string): string => {
+  const normalized = formatWhatsAppNumber(rawNumber);
+  if (normalized.startsWith("974") && normalized.length === 11) {
+    return `+974 ${normalized.slice(3)}`;
+  }
+  return `+${normalized}`;
+};
+
+export const normalizeWhatsAppUrl = (url: string): string => {
+  const trimmed = (url || "").trim();
+  if (!trimmed) return trimmed;
+  // Normalize wa.me/<8-digit-Qatar-number> to wa.me/974<8-digits>
+  return trimmed
+    .replace(/(https?:\/\/wa\.me\/)(\d{8})(?=[/?#]|$)/i, "$1974$2")
+    .replace(/([?&]phone=)(\d{8})(?=&|$)/i, "$1974$2");
 };
 
 export const generateProductWhatsAppUrl = ({

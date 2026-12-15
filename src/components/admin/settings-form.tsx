@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { updateSiteSettingsAction } from "@/app/actions/admin";
 import { SiteSettings } from "@/types/database";
+import { formatWhatsAppNumber } from "@/lib/whatsapp";
 import {
   Loader2,
   CheckCircle2,
@@ -51,8 +52,8 @@ export function SettingsForm({ initialSettings }: SettingsFormProps) {
   const [formData, setFormData] = useState({
     store_name: initialSettings.store_name || "MOBILE DEALS",
     store_name_ar: initialSettings.store_name_ar || "موبايل ديلز",
-    whatsapp_number: initialSettings.whatsapp_number || "97455000000",
-    support_phone: initialSettings.support_phone || "97455000000",
+    whatsapp_number: formatWhatsAppNumber(initialSettings.whatsapp_number || "97455000000"),
+    support_phone: formatWhatsAppNumber(initialSettings.support_phone || "97455000000"),
     store_email: initialSettings.store_email || "support@mobiledeals.qa",
     currency: initialSettings.currency || "QAR",
     shipping_charge:
@@ -153,8 +154,8 @@ export function SettingsForm({ initialSettings }: SettingsFormProps) {
     const payload: Partial<SiteSettings> = {
       store_name: formData.store_name.trim(),
       store_name_ar: formData.store_name_ar.trim() || null,
-      whatsapp_number: formData.whatsapp_number.trim(),
-      support_phone: formData.support_phone.trim(),
+      whatsapp_number: formatWhatsAppNumber(formData.whatsapp_number.trim()),
+      support_phone: formData.support_phone.trim() ? formatWhatsAppNumber(formData.support_phone.trim()) : "",
       store_email: formData.store_email.trim(),
       currency: formData.currency.trim() || "QAR",
       shipping_charge: Math.max(0, Number(formData.shipping_charge) || 0),

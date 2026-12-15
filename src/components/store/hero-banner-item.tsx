@@ -8,6 +8,7 @@ import { ArrowRight, Wrench } from "lucide-react";
 import { WhatsAppIcon } from "@/components/ui/whatsapp-icon";
 import { getOptimizedImageUrl } from "@/lib/cloudinary";
 import { resolveBannerContent } from "@/lib/i18n/content-resolver";
+import { formatWhatsAppNumber, normalizeWhatsAppUrl } from "@/lib/whatsapp";
 import type { Banner, TranslationMetadata } from "@/types/database";
 
 export interface HeroBannerData {
@@ -80,7 +81,7 @@ export function HeroBannerItem({
     locale
   );
 
-  const whatsappCleanNumber = whatsappNumber.replace(/[^\d]/g, "");
+  const whatsappCleanNumber = formatWhatsAppNumber(whatsappNumber);
 
   const desktopImage =
     banner.desktop_image_url ||
@@ -244,7 +245,11 @@ export function HeroBannerItem({
               {/* Secondary CTA Button (WhatsApp - Compact on mobile) */}
               {hasSecondaryBtn && (
                 <a
-                  href={banner.secondary_cta_link || defaultWhatsappLink}
+                  href={
+                    banner.secondary_cta_link
+                      ? normalizeWhatsAppUrl(banner.secondary_cta_link)
+                      : defaultWhatsappLink
+                  }
                   target="_blank"
                   rel="noopener noreferrer"
                   className="relative z-30 inline-flex items-center gap-1 sm:gap-2 p-1.5 sm:px-6 sm:py-3 rounded-full bg-[#25D366] hover:bg-[#20ba59] text-white font-bold text-[10px] sm:text-sm shadow-md sm:shadow-xl hover:shadow-2xl hover:scale-105 active:scale-95 transition-all cursor-pointer"

@@ -11,6 +11,7 @@ import {
   ExternalLink,
 } from "lucide-react";
 import { resolveProductSpecifications, resolveTextField } from "@/lib/i18n/content-resolver";
+import { formatWhatsAppNumber } from "@/lib/whatsapp";
 
 interface ProductSpecTabsProps {
   description?: string | null;
@@ -443,7 +444,7 @@ export function ProductSpecTabs({
                   {tProduct("haveSpecificQuestion")}
                 </p>
                 <a
-                  href={`https://wa.me/${whatsappNumber.replace(/[^0-9]/g, "")}?text=${encodeURIComponent(
+                  href={`https://wa.me/${formatWhatsAppNumber(whatsappNumber)}?text=${encodeURIComponent(
                     tProduct("specsQuestionWhatsappMessage", { product: resolvedProductName })
                   )}`}
                   target="_blank"
