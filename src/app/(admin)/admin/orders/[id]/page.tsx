@@ -6,6 +6,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { formatWhatsAppNumber } from "@/lib/whatsapp";
 import { OrderStatusSelect } from "@/components/admin/order-status-select";
 import { OrderReceiptModal } from "@/components/admin/order-receipt-modal";
+import { OrderPointsControls } from "@/components/admin/order-points-controls";
 import { Order } from "@/types/database";
 import {
   ArrowLeft,
@@ -111,6 +112,14 @@ export default async function AdminOrderDetailPage({
           </span>
         </div>
       </div>
+
+      {/* Loyalty Points Delivery Approval Card */}
+      <OrderPointsControls
+        orderId={order.id}
+        orderSubtotal={Number(order.subtotal || order.total)}
+        pointsEarned={order.points_earned}
+        pointsStatus={order.points_status}
+      />
 
       {/* Grid: Line Items & Customer Details */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">

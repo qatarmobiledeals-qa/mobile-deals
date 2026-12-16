@@ -295,6 +295,7 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
               product={product}
               whatsappNumber={settings.whatsapp_number}
               currency={settings.currency}
+              loyaltyProgram={settings.loyalty_program}
             />
           </div>
         </div>

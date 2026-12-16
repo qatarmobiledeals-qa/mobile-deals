@@ -184,6 +184,16 @@ export function Footer({
                   </Link>
                 </li>
                 <li>
+                  <Link href="/rewards" className="hover:text-white transition-colors block py-0.5 md:py-0">
+                    {locale === "ar" ? "متجر المكافآت والنقاط" : "DealPoints Rewards"}
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/account" className="hover:text-white transition-colors block py-0.5 md:py-0">
+                    {locale === "ar" ? "حسابي ورصيد النقاط" : "My Account & Points"}
+                  </Link>
+                </li>
+                <li>
                   <Link href="/service-enquiry" className="hover:text-white transition-colors block py-0.5 md:py-0">
                     {t("serviceAndMaintenance")}
                   </Link>

@@ -19,6 +19,8 @@ import {
   X,
   ShieldCheck,
   Wrench,
+  Users,
+  Gift,
 } from "lucide-react";
 
 export function AdminNav({ children }: { children: React.ReactNode }) {
@@ -37,6 +39,8 @@ export function AdminNav({ children }: { children: React.ReactNode }) {
     { label: "Brands", href: "/admin/brands", icon: Sparkles },
     { label: "Hero Banners", href: "/admin/banners", icon: ImageIcon },
     { label: "COD Orders", href: "/admin/orders", icon: ShoppingBag },
+    { label: "Customers & Points", href: "/admin/customers", icon: Users },
+    { label: "Rewards Store", href: "/admin/rewards", icon: Gift },
     { label: "Service Enquiries", href: "/admin/service-enquiries", icon: Wrench },
     { label: "Site Settings", href: "/admin/settings", icon: Settings },
   ];

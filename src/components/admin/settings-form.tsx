@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import { updateSiteSettingsAction } from "@/app/actions/admin";
 import { SiteSettings } from "@/types/database";
 import { formatWhatsAppNumber } from "@/lib/whatsapp";
+import { DEFAULT_LOYALTY_SETTINGS } from "@/lib/loyalty";
 import {
   Loader2,
   CheckCircle2,
@@ -102,6 +103,26 @@ export function SettingsForm({ initialSettings }: SettingsFormProps) {
     initialSettings.homepage_spotlight?.show_in_focus_col ?? true
   );
 
+  // Loyalty Points / Rewards Program CMS State
+  const [loyaltyEnabled, setLoyaltyEnabled] = useState(
+    initialSettings.loyalty_program?.enabled ?? DEFAULT_LOYALTY_SETTINGS.enabled
+  );
+  const [loyaltyName, setLoyaltyName] = useState(
+    initialSettings.loyalty_program?.program_name || DEFAULT_LOYALTY_SETTINGS.program_name
+  );
+  const [loyaltyNameAr, setLoyaltyNameAr] = useState(
+    initialSettings.loyalty_program?.program_name_ar || DEFAULT_LOYALTY_SETTINGS.program_name_ar || ""
+  );
+  const [pointsPerQar, setPointsPerQar] = useState(
+    initialSettings.loyalty_program?.points_per_qar ?? DEFAULT_LOYALTY_SETTINGS.points_per_qar
+  );
+  const [loyaltyTermsEn, setLoyaltyTermsEn] = useState(
+    initialSettings.loyalty_program?.terms_en ?? DEFAULT_LOYALTY_SETTINGS.terms_en ?? ""
+  );
+  const [loyaltyTermsAr, setLoyaltyTermsAr] = useState(
+    initialSettings.loyalty_program?.terms_ar ?? DEFAULT_LOYALTY_SETTINGS.terms_ar ?? ""
+  );
+
   const [loading, setLoading] = useState(false);
   const [saved, setSaved] = useState(false);
 
@@ -180,6 +201,14 @@ export function SettingsForm({ initialSettings }: SettingsFormProps) {
         show_new_trending_col: showNewTrendingCol,
         show_hero_picks_col: showHeroPicksCol,
         show_in_focus_col: showInFocusCol,
+      },
+      loyalty_program: {
+        enabled: loyaltyEnabled,
+        program_name: loyaltyName.trim() || "DealPoints",
+        program_name_ar: loyaltyNameAr.trim() || "نقاط ديلز",
+        points_per_qar: Math.max(0.1, Number(pointsPerQar) || 1),
+        terms_en: loyaltyTermsEn.trim() || null,
+        terms_ar: loyaltyTermsAr.trim() || null,
       },
     };
 
@@ -682,6 +711,97 @@ export function SettingsForm({ initialSettings }: SettingsFormProps) {
               </div>
             </div>
           ))}
+        </div>
+      </div>
+
+      {/* ── 4.5 Loyalty Points Program (DealPoints) CMS Controls ── */}
+      <div className="p-6 sm:p-7 rounded-3xl bg-neutral-900/90 border border-neutral-800 space-y-5 shadow-xl">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-neutral-800 pb-4">
+          <div className="flex items-center gap-2.5">
+            <div className="w-8 h-8 rounded-xl bg-amber-500/20 text-amber-400 flex items-center justify-center border border-amber-500/30">
+              <Coins className="w-4 h-4" />
+            </div>
+            <div>
+              <h2 className="text-sm sm:text-base font-bold text-white">
+                Loyalty Points &amp; Rewards Program ({loyaltyName || "DealPoints"})
+              </h2>
+              <p className="text-xs text-neutral-400">
+                Customize program name, points-per-QAR earn rate, and EN/AR Terms &amp; Conditions.
+              </p>
+            </div>
+          </div>
+
+          <label className="inline-flex items-center gap-2.5 cursor-pointer select-none bg-neutral-950 px-3.5 py-2 rounded-xl border border-neutral-800">
+            <input
+              type="checkbox"
+              checked={loyaltyEnabled}
+              onChange={(e) => setLoyaltyEnabled(e.target.checked)}
+              className="w-4 h-4 accent-[#8A1538] rounded cursor-pointer"
+            />
+            <span className="text-xs font-bold text-neutral-200">
+              {loyaltyEnabled ? "Program Enabled" : "Program Hidden"}
+            </span>
+          </label>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
+          <div className="space-y-1.5">
+            <label className="font-bold text-neutral-300 block">Program Name (English)</label>
+            <input
+              type="text"
+              value={loyaltyName}
+              onChange={(e) => setLoyaltyName(e.target.value)}
+              placeholder="e.g. DealPoints"
+              className="w-full px-3.5 py-2.5 rounded-xl bg-neutral-950 border border-neutral-800 text-white text-xs focus:outline-none focus:border-[#8A1538]"
+            />
+          </div>
+          <div className="space-y-1.5">
+            <label className="font-bold text-neutral-300 block text-right">اسم البرنامج (بالعربية)</label>
+            <input
+              type="text"
+              dir="rtl"
+              value={loyaltyNameAr}
+              onChange={(e) => setLoyaltyNameAr(e.target.value)}
+              placeholder="مثال: نقاط ديلز"
+              className="w-full px-3.5 py-2.5 rounded-xl bg-neutral-950 border border-neutral-800 text-white text-xs text-right focus:outline-none focus:border-[#8A1538]"
+            />
+          </div>
+          <div className="space-y-1.5">
+            <label className="font-bold text-neutral-300 block">Points Earned per 1 QAR</label>
+            <input
+              type="number"
+              min={0.1}
+              step={0.1}
+              value={pointsPerQar}
+              onChange={(e) => setPointsPerQar(Number(e.target.value))}
+              className="w-full px-3.5 py-2.5 rounded-xl bg-neutral-950 border border-neutral-800 text-white font-mono text-xs focus:outline-none focus:border-[#8A1538]"
+            />
+            <p className="text-[11px] text-neutral-500">
+              Default: <strong>1</strong> → QAR 5,000 purchase = <strong>{Math.floor(5000 * (Number(pointsPerQar) || 1)).toLocaleString()}</strong> points
+            </p>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+          <div className="space-y-1.5">
+            <label className="font-bold text-neutral-300 block">Terms &amp; Conditions (English — one per line)</label>
+            <textarea
+              rows={5}
+              value={loyaltyTermsEn}
+              onChange={(e) => setLoyaltyTermsEn(e.target.value)}
+              className="w-full p-3.5 rounded-xl bg-neutral-950 border border-neutral-800 text-neutral-200 text-xs focus:outline-none focus:border-[#8A1538] leading-relaxed"
+            />
+          </div>
+          <div className="space-y-1.5">
+            <label className="font-bold text-neutral-300 block text-right">الشروط والأحكام (بالعربية — سطر لكل بند)</label>
+            <textarea
+              rows={5}
+              dir="rtl"
+              value={loyaltyTermsAr}
+              onChange={(e) => setLoyaltyTermsAr(e.target.value)}
+              className="w-full p-3.5 rounded-xl bg-neutral-950 border border-neutral-800 text-neutral-200 text-xs text-right focus:outline-none focus:border-[#8A1538] leading-relaxed"
+            />
+          </div>
         </div>
       </div>
 

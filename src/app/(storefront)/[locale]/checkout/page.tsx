@@ -10,6 +10,7 @@ import { createCodOrder } from "@/app/actions/order";
 import { resolveTextField } from "@/lib/i18n/content-resolver";
 import { formatPrice } from "@/lib/formatters";
 import { Logo } from "@/components/ui/logo";
+import { PointsCoinIcon } from "@/components/ui/points-coin-icon";
 import { LanguageSwitcher } from "@/components/ui/language-switcher";
 import {
   ShieldCheck,
@@ -111,6 +112,12 @@ function CheckoutContent() {
   const { items: cartItems, deliveryFee, currency, isHydrated } = useCart();
   const [directItems, setDirectItems] = useState<CartItem[]>([]);
   const [directLoaded, setDirectLoaded] = useState(!isDirect);
+  const [loggedCustomer, setLoggedCustomer] = useState<{
+    full_name: string;
+    phone_display: string;
+    email: string | null;
+  } | null>(null);
+  const [customerChecked, setCustomerChecked] = useState(false);
 
   // Load direct single-item buy payload from sessionStorage
   useEffect(() => {
@@ -243,6 +250,35 @@ function CheckoutContent() {
         setDraftHydrated(true);
       }
     });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  // Check if customer is signed in (non-blocking) to link points & pre-fill empty fields
+  useEffect(() => {
+    let active = true;
+    fetch("/api/customer/me")
+      .then((r) => r.json())
+      .then((data) => {
+        if (active && data?.authenticated && data.customer) {
+          setLoggedCustomer({
+            full_name: data.customer.full_name,
+            phone_display: data.customer.phone_display,
+            email: data.customer.email || null,
+          });
+          setFormData((prev) => ({
+            ...prev,
+            customerName: prev.customerName || data.customer.full_name || "",
+            customerPhone: prev.customerPhone || data.customer.phone_display || "",
+            customerEmail: prev.customerEmail || data.customer.email || "",
+          }));
+        }
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (active) setCustomerChecked(true);
+      });
     return () => {
       active = false;
     };
@@ -824,6 +860,41 @@ function CheckoutContent() {
                     {formatPrice(total, locale, currency)}
                   </span>
                 </div>
+
+                {subtotal > 0 && (
+                  <div className="mt-2.5 p-3 rounded-xl bg-neutral-50 border border-neutral-200 space-y-1.5 text-xs">
+                    <div className="flex items-start gap-2 text-neutral-800 font-semibold">
+                      <PointsCoinIcon className="w-4.5 h-4.5 mt-0.5" />
+                      <span className="leading-snug">
+                        {tCheckout("earnPointsNotice", {
+                          points: Math.floor(subtotal).toLocaleString(),
+                        })}
+                      </span>
+                    </div>
+                    {customerChecked && (
+                      <p className="text-[11px] text-neutral-500 ps-6">
+                        {loggedCustomer ? (
+                          <span>
+                            {tCheckout("pointsLinkedAccount", {
+                              name: loggedCustomer.full_name,
+                            })}
+                          </span>
+                        ) : (
+                          <>
+                            <span>{tCheckout("notLoggedInPrompt")} </span>
+                            <Link
+                              href="/account"
+                              className="font-semibold text-[#8A1538] underline hover:text-[#6c102c]"
+                            >
+                              {tCheckout("loginToTrackPoints")}
+                            </Link>{" "}
+                            <span>{tCheckout("loginPointsSuffix")}</span>
+                          </>
+                        )}
+                      </p>
+                    )}
+                  </div>
+                )}
               </div>
 
               {/* Error Message */}

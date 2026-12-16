@@ -1,5 +1,6 @@
 import { createPublicClient } from "@/lib/supabase/server";
-import { Banner, Brand, Category, Product, SiteSettings } from "@/types/database";
+import { Banner, Brand, Category, Product, RewardProduct, SiteSettings } from "@/types/database";
+import { DEFAULT_LOYALTY_SETTINGS } from "./loyalty";
 import {
   buildProductSearchOrFilter,
   formatPostgrestIlikePattern,
@@ -66,6 +67,7 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
     show_hero_picks_col: true,
     show_in_focus_col: true,
   },
+  loyalty_program: { ...DEFAULT_LOYALTY_SETTINGS },
 };
 
 /**
@@ -523,11 +525,40 @@ export async function getSiteSettings(): Promise<SiteSettings> {
           ...DEFAULT_SITE_SETTINGS.homepage_spotlight!,
           ...(row.value as SiteSettings["homepage_spotlight"]),
         };
+      } else if (row.key === "loyalty_program" && typeof row.value === "object") {
+        merged.loyalty_program = {
+          ...DEFAULT_LOYALTY_SETTINGS,
+          ...(row.value as SiteSettings["loyalty_program"]),
+        };
       }
     });
 
     return merged;
   } catch {
     return DEFAULT_SITE_SETTINGS;
+  }
+}
+
+/**
+ * Fetch active reward products for the DealPoints / Rewards storefront page.
+ * Gracefully returns [] if the loyalty SQL migration has not been executed yet.
+ */
+export async function getRewardProducts(): Promise<RewardProduct[]> {
+  try {
+    const supabase = createPublicClient();
+    const { data, error } = await supabase
+      .from("reward_products")
+      .select("*")
+      .eq("is_active", true)
+      .order("display_order", { ascending: true })
+      .order("points_cost", { ascending: true });
+
+    if (error) {
+      return [];
+    }
+
+    return (data as RewardProduct[]) || [];
+  } catch {
+    return [];
   }
 }

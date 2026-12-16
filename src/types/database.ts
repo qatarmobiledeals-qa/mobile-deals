@@ -152,6 +152,9 @@ export interface OrderItem {
   created_at?: string;
 }
 
+export type OrderSource = "website_cod" | "whatsapp" | "in_store";
+export type OrderPointsStatus = "none" | "pending" | "approved" | "rejected" | "reversed";
+
 export interface Order {
   id: string;
   order_reference: string;
@@ -168,9 +171,92 @@ export interface Order {
   total: number;
   status: "pending" | "confirmed" | "processing" | "shipped" | "delivered" | "cancelled";
   payment_method: string;
+  customer_id?: string | null;
+  order_source?: OrderSource;
+  points_earned?: number;
+  points_status?: OrderPointsStatus;
+  points_approved_at?: string | null;
   created_at: string;
   updated_at: string;
   order_items?: OrderItem[];
+}
+
+export interface LoyaltyProgramSettings {
+  enabled: boolean;
+  program_name: string;
+  program_name_ar?: string | null;
+  points_per_qar: number;
+  terms_en?: string | null;
+  terms_ar?: string | null;
+}
+
+export interface Customer {
+  id: string;
+  phone_normalized: string;
+  phone_display: string;
+  full_name: string;
+  email: string | null;
+  is_registered: boolean;
+  points_balance: number;
+  pending_points: number;
+  lifetime_earned: number;
+  lifetime_redeemed: number;
+  notes: string | null;
+  last_order_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export type PointsTransactionType = "earn" | "redeem" | "adjust" | "reverse" | "refund";
+
+export interface PointsTransaction {
+  id: string;
+  customer_id: string;
+  order_id: string | null;
+  redemption_id: string | null;
+  type: PointsTransactionType;
+  points_delta: number;
+  balance_after: number;
+  note: string | null;
+  created_by: string | null;
+  created_at: string;
+}
+
+export interface RewardProduct {
+  id: string;
+  linked_product_id: string | null;
+  title: string;
+  title_ar: string | null;
+  description: string | null;
+  description_ar: string | null;
+  image_url: string;
+  points_cost: number;
+  stock: number;
+  display_order: number;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export type RedemptionStatus = "pending" | "approved" | "delivered" | "rejected";
+
+export interface RewardRedemption {
+  id: string;
+  reference_no: string;
+  customer_id: string;
+  reward_product_id: string | null;
+  reward_title: string;
+  reward_image_url: string | null;
+  points_spent: number;
+  status: RedemptionStatus;
+  delivery_method: "delivery" | "pickup";
+  customer_name: string;
+  customer_phone: string;
+  area: string | null;
+  delivery_notes: string | null;
+  admin_notes: string | null;
+  created_at: string;
+  updated_at: string;
 }
 
 export interface SiteSettings {
@@ -203,6 +289,7 @@ export interface SiteSettings {
     show_hero_picks_col?: boolean;
     show_in_focus_col?: boolean;
   };
+  loyalty_program?: LoyaltyProgramSettings;
 }
 
 export interface CartItem {

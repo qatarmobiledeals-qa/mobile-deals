@@ -120,3 +120,33 @@ input[type="range"].range-slider::-moz-range-thumb {
 [dir="rtl"] input[type="range"].range-slider {
   direction: rtl;
 }
+
+@keyframes coin-sheen-sweep {
+  0%, 62% {
+    transform: translateX(-76px);
+    opacity: 0;
+  }
+  70% {
+    opacity: 0.72;
+  }
+  88% {
+    transform: translateX(76px);
+    opacity: 0;
+  }
+  100% {
+    transform: translateX(76px);
+    opacity: 0;
+  }
+}
+
+.coin-sheen-band {
+  animation: coin-sheen-sweep 3.8s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .coin-sheen-band {
+    animation: none;
+    opacity: 0;
+  }
+}

@@ -5,17 +5,11 @@ import Link from "next/link";
 import { Order } from "@/types/database";
 import { formatWhatsAppNumber } from "@/lib/whatsapp";
 import { OrderStatusSelect } from "./order-status-select";
-import { OrderReceiptModal } from "./order-receipt-modal";
+import { OrderPointsControls } from "./order-points-controls";
 import {
   Search,
-  Filter,
   ShoppingBag,
   MapPin,
-  ExternalLink,
-  ChevronRight,
-  Phone,
-  Clock,
-  CheckCircle2,
 } from "lucide-react";
 import { WhatsAppIcon } from "@/components/ui/whatsapp-icon";
 
@@ -122,6 +116,7 @@ export function OrderTableClient({ initialOrders }: OrderTableClientProps) {
                   <th className="py-3.5 px-4">Order Reference</th>
                   <th className="py-3.5 px-4">Customer &amp; Location</th>
                   <th className="py-3.5 px-3">Items &amp; Total</th>
+                  <th className="py-3.5 px-3">Points Approval</th>
                   <th className="py-3.5 px-3">Update Status</th>
                   <th className="py-3.5 px-4 text-right">Actions</th>
                 </tr>
@@ -172,8 +167,24 @@ export function OrderTableClient({ initialOrders }: OrderTableClientProps) {
                           QAR {Number(order.total).toLocaleString()}
                         </span>
                         <span className="text-[11px] text-neutral-400 block mt-0.5">
-                          {order.order_items?.length || 1} line item(s) &bull; COD
+                          {order.order_items?.length || 1} item(s) &bull;{" "}
+                          {order.order_source === "whatsapp"
+                            ? "WhatsApp"
+                            : order.order_source === "in_store"
+                            ? "In-Store"
+                            : order.payment_method || "COD"}
                         </span>
+                      </td>
+
+                      {/* Points Approval Controls */}
+                      <td className="py-3.5 px-3">
+                        <OrderPointsControls
+                          orderId={order.id}
+                          orderSubtotal={Number(order.subtotal || order.total)}
+                          pointsEarned={order.points_earned}
+                          pointsStatus={order.points_status}
+                          compact
+                        />
                       </td>
 
                       {/* Status Dropdown */}

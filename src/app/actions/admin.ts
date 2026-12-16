@@ -1113,7 +1113,17 @@ export async function updateSiteSettingsAction(settings: Partial<SiteSettings>) 
       });
     }
 
-    revalidateStorefrontPaths(["/", "/shop", "/checkout", "/cart"]);
+    // 5. If loyalty_program is provided, persist dedicated key for fast CMS control
+    if (settings.loyalty_program) {
+      await supabase.from("site_settings").upsert({
+        key: "loyalty_program",
+        value: settings.loyalty_program,
+        is_public: true,
+        updated_at: nowIso,
+      });
+    }
+
+    revalidateStorefrontPaths(["/", "/shop", "/checkout", "/cart", "/rewards"]);
     revalidatePath("/admin/settings");
     return { success: true };
   } catch (err: unknown) {

@@ -4,6 +4,11 @@ import { revalidatePath } from "next/cache";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getSiteSettings } from "@/lib/data";
 import { sendOrderEmails } from "@/lib/brevo";
+import { calculateOrderPoints, DEFAULT_LOYALTY_SETTINGS } from "@/lib/loyalty";
+import {
+  recomputeCustomerPendingPoints,
+  upsertCustomerRecord,
+} from "@/app/actions/admin-loyalty";
 import { CartItem, Order, OrderItem } from "@/types/database";
 
 interface CreateOrderInput {
@@ -192,6 +197,37 @@ export async function createCodOrder(data: CreateOrderInput): Promise<{
       console.error("[OrderAction] Order items insert error:", itemsError);
     }
 
+    // 6b. Link order to Customer & record Pending Loyalty Points (non-blocking, resilient pre-migration)
+    try {
+      const siteSettings = await getSiteSettings();
+      const loyaltyCfg = siteSettings.loyalty_program || DEFAULT_LOYALTY_SETTINGS;
+      const pendingPts = loyaltyCfg.enabled
+        ? calculateOrderPoints(subtotal, loyaltyCfg.points_per_qar)
+        : 0;
+
+      const customer = await upsertCustomerRecord(supabase, {
+        phone: data.customerPhone.trim(),
+        fullName: data.customerName.trim(),
+        email: data.customerEmail?.trim() || null,
+      });
+
+      if (customer) {
+        await supabase
+          .from("orders")
+          .update({
+            customer_id: customer.id,
+            order_source: "website_cod",
+            points_earned: pendingPts,
+            points_status: pendingPts > 0 ? "pending" : "none",
+          })
+          .eq("id", orderId);
+
+        await recomputeCustomerPendingPoints(supabase, customer.id);
+      }
+    } catch (loyaltyErr) {
+      console.warn("[OrderAction] Loyalty link skipped:", loyaltyErr);
+    }
+
     // 7. Trigger transactional confirmation emails via Brevo
     try {
       const orderRecord: Order = {
@@ -237,6 +273,7 @@ export async function createCodOrder(data: CreateOrderInput): Promise<{
     try {
       revalidatePath("/admin");
       revalidatePath("/admin/orders");
+      revalidatePath("/admin/customers");
     } catch (e) {
       console.warn("[OrderAction] Cache revalidation skipped:", e);
     }

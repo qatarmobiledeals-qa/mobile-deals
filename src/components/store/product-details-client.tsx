@@ -4,7 +4,8 @@ import React, { useState, useEffect, useRef } from "react";
 import { Link, useRouter } from "@/i18n/navigation";
 import Image from "next/image";
 import { useLocale, useTranslations } from "next-intl";
-import { Product, ProductVariant } from "@/types/database";
+import { LoyaltyProgramSettings, Product, ProductVariant } from "@/types/database";
+import { calculateOrderPoints, DEFAULT_LOYALTY_SETTINGS } from "@/lib/loyalty";
 import { resolveProductContent, resolveTextField } from "@/lib/i18n/content-resolver";
 import { formatPrice } from "@/lib/formatters";
 import { useCart } from "@/hooks/use-cart";
@@ -28,17 +29,20 @@ import {
   RefreshCw,
 } from "lucide-react";
 import { WhatsAppIcon } from "@/components/ui/whatsapp-icon";
+import { PointsCoinIcon } from "@/components/ui/points-coin-icon";
 
 interface ProductDetailsClientProps {
   product: Product;
   whatsappNumber?: string;
   currency?: string;
+  loyaltyProgram?: LoyaltyProgramSettings;
 }
 
 export function ProductDetailsClient({
   product,
   whatsappNumber = "+97455000000",
   currency = "QAR",
+  loyaltyProgram,
 }: ProductDetailsClientProps) {
   const router = useRouter();
   const locale = useLocale();
@@ -592,6 +596,47 @@ export function ProductDetailsClient({
         </>
       )}
       </div>
+
+      {/* ── Loyalty Points Earn Banner (Al Anees style) ── */}
+      {(() => {
+        const cfg = loyaltyProgram || DEFAULT_LOYALTY_SETTINGS;
+        if (!cfg.enabled) return null;
+        const earnedPts = calculateOrderPoints(currentPrice * Math.max(1, quantity), cfg.points_per_qar);
+        if (earnedPts <= 0) return null;
+        const programName =
+          locale === "ar"
+            ? cfg.program_name_ar || cfg.program_name || "نقاط ديلز"
+            : cfg.program_name || "DealPoints";
+
+        return (
+          <div className="px-3.5 py-2.5 rounded-xl bg-neutral-50 border border-neutral-200/90 flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <PointsCoinIcon className="w-5.5 h-5.5" />
+              <div className="min-w-0">
+                <p className="text-xs sm:text-sm font-bold text-neutral-900">
+                  {tProduct("earnPointsLabel", {
+                    program: programName,
+                    points: earnedPts.toLocaleString(),
+                  })}
+                </p>
+                <p className="text-[11px] text-neutral-500 leading-snug">
+                  {tProduct("earnPointsHint", {
+                    program: programName,
+                    points: earnedPts.toLocaleString(),
+                  })}
+                </p>
+              </div>
+            </div>
+
+            <Link
+              href="/rewards"
+              className="shrink-0 text-[11px] font-semibold text-[#8A1538] hover:underline"
+            >
+              {tProduct("viewRewardsLink")}
+            </Link>
+          </div>
+        );
+      })()}
 
       {/* ── Additional Info (Offers, Extended Warranty, Bundle Notes) ── */}
       {additionalInfoLines.length > 0 && (

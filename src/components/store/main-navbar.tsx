@@ -4,7 +4,8 @@ import React, { Suspense, useState } from "react";
 import { createPortal } from "react-dom";
 import { Link, useRouter } from "@/i18n/navigation";
 import { useLocale, useTranslations } from "next-intl";
-import { Search, Heart, ShoppingCart, Menu, X, ChevronRight, Sparkles, Loader2, ArrowRight, Tag, ShoppingBag } from "lucide-react";
+import { Search, Heart, ShoppingCart, Menu, X, ChevronRight, Sparkles, Loader2, ArrowRight, Tag, ShoppingBag, User } from "lucide-react";
+import { PointsCoinIcon } from "@/components/ui/points-coin-icon";
 import { WhatsAppIcon } from "@/components/ui/whatsapp-icon";
 import Image from "next/image";
 import { Logo } from "@/components/ui/logo";
@@ -613,6 +614,26 @@ export function MainNavbar({ whatsappNumber = "+97455000000", currency = "QAR" }
               <LanguageSwitcher variant="subtle" className="text-xs" />
             </Suspense>
 
+            {/* Mobile Rewards Icon */}
+            <Link
+              href="/rewards"
+              className="relative p-1.5 hover:opacity-85 active:scale-95 transition-all"
+              title={tNav("rewards")}
+              aria-label={tNav("rewards")}
+            >
+              <PointsCoinIcon className="w-5 h-5" />
+            </Link>
+
+            {/* Mobile Account / Points Icon */}
+            <Link
+              href="/account"
+              className="relative p-1.5 text-neutral-800 hover:text-[#8A1538] active:scale-95 transition-all"
+              title={tNav("account")}
+              aria-label={tNav("account")}
+            >
+              <User className="w-5 h-5" />
+            </Link>
+
             {/* Mobile Wishlist Drawer Trigger */}
             <button
               type="button"
@@ -725,6 +746,26 @@ export function MainNavbar({ whatsappNumber = "+97455000000", currency = "QAR" }
             <Suspense fallback={null}>
               <LanguageSwitcher variant="pill" className="shrink-0" />
             </Suspense>
+
+            {/* Rewards Store Link */}
+            <Link
+              href="/rewards"
+              className="relative flex flex-col items-center text-neutral-700 hover:text-[#8A1538] transition-colors p-1"
+              title={tNav("rewards")}
+            >
+              <PointsCoinIcon className="w-5 h-5" />
+              <span className="text-[11px] font-medium hidden lg:inline mt-0.5">{tNav("rewards")}</span>
+            </Link>
+
+            {/* Customer Account / Points Link */}
+            <Link
+              href="/account"
+              className="relative flex flex-col items-center text-neutral-700 hover:text-[#8A1538] transition-colors p-1"
+              title={tNav("account")}
+            >
+              <User className="w-5 h-5 text-neutral-600 hover:text-[#8A1538]" />
+              <span className="text-[11px] font-medium hidden lg:inline mt-0.5">{tNav("account")}</span>
+            </Link>
 
             {/* Wishlist Slide-Over Drawer Button */}
             <button
@@ -915,6 +956,28 @@ export function MainNavbar({ whatsappNumber = "+97455000000", currency = "QAR" }
                 <span className="px-2 py-0.5 rounded-full bg-[#8A1538] text-white text-xs font-bold">
                   {totalItems}
                 </span>
+              </Link>
+              <Link
+                href="/rewards"
+                onClick={closeMobileDrawer}
+                className="flex items-center justify-between py-2.5 px-3 rounded-xl font-bold text-neutral-900 hover:bg-[#8A1538]/5 hover:text-[#8A1538] transition-colors"
+              >
+                <span className="flex items-center gap-2">
+                  <PointsCoinIcon className="w-4 h-4" />
+                  <span>{tNav("rewards")}</span>
+                </span>
+                <ChevronRight className="w-4 h-4 text-neutral-400 rtl:rotate-180" />
+              </Link>
+              <Link
+                href="/account"
+                onClick={closeMobileDrawer}
+                className="flex items-center justify-between py-2.5 px-3 rounded-xl font-bold text-neutral-900 hover:bg-[#8A1538]/5 hover:text-[#8A1538] transition-colors"
+              >
+                <span className="flex items-center gap-2">
+                  <User className="w-4 h-4 text-[#8A1538]" />
+                  <span>{tNav("myPoints")}</span>
+                </span>
+                <ChevronRight className="w-4 h-4 text-neutral-400 rtl:rotate-180" />
               </Link>
               <Link
                 href="/service-enquiry"
