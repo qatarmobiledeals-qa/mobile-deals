@@ -327,6 +327,7 @@ export function BrandStrip({
               <Link
                 key={brand.id}
                 href={`/shop?brand=${encodeURIComponent(brand.slug)}`}
+                prefetch={false}
                 className="group shrink-0 snap-start flex flex-col items-center text-center w-[62px] sm:w-[78px] lg:w-[106px] focus:outline-none"
               >
                 {/* Compact Mobile Circle -> Full Desktop Medallion */}

@@ -123,6 +123,7 @@ export function CategoryGrid({ categories = [] }: CategoryGridProps) {
                     <Link
                       key={cat.id}
                       href={`/categories/${cat.slug}`}
+                      prefetch={false}
                       className="group flex flex-col items-center text-center p-1.5 rounded-2xl bg-[#F7F8FA] border border-neutral-200/75 hover:border-[#8A1538]/35 active:scale-95 transition-all"
                     >
                       <div className="relative w-full aspect-square mb-1.5 rounded-xl bg-white overflow-hidden ring-1 ring-black/5 flex items-center justify-center shadow-2xs">
@@ -208,6 +209,7 @@ export function CategoryGrid({ categories = [] }: CategoryGridProps) {
                     <Link
                       key={cat.id}
                       href={`/categories/${cat.slug}`}
+                      prefetch={false}
                       className="group shrink-0 snap-start flex flex-col items-center text-center w-[106px]"
                     >
                       {/* Seamless Full-Bleed Circular Category Medallion inside Soft Outer Halo Ring */}

@@ -4,6 +4,8 @@ import { routing } from "@/i18n/routing";
 
 const BASE_URL = "https://mobiledealsqa.com";
 
+export const revalidate = 86400; // 24 hours to prevent bot crawl spikes
+
 export function createLocalizedSitemapEntries(
   path: string,
   lastModified: Date,

@@ -10,7 +10,7 @@ import { Footer } from "@/components/store/footer";
 import { MobileBottomNav } from "@/components/store/mobile-bottom-nav";
 import { RewardsStoreClient } from "@/components/store/rewards-store-client";
 
-export const revalidate = 3600;
+export const revalidate = 86400; // 24 hours (on-demand revalidated on admin updates)
 
 export async function generateMetadata({
   params,

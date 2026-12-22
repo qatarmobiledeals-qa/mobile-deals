@@ -80,6 +80,7 @@ function SpotlightMiniCard({
   return (
     <Link
       href={`/products/${product.slug}`}
+      prefetch={false}
       className="group flex flex-col bg-white rounded-xl border border-neutral-200/80 overflow-hidden hover:border-[#8A1538]/35 hover:shadow-[0_8px_20px_rgba(15,23,42,0.08)] transition-all duration-200 h-full"
     >
       {/* Clean Soft-Gray Product Stage with Optional Angled Yellow Top Ribbon */}
@@ -241,6 +242,7 @@ export function HomepageSpotlight({
                   </h2>
                   <Link
                     href="/shop?deal=new_arrival"
+                    prefetch={false}
                     className="inline-flex items-center gap-1 text-[11px] sm:text-xs font-bold text-[#8A1538] hover:text-[#6e102c] transition-colors group"
                   >
                     <span>{tCommon("viewAll")}</span>
@@ -282,6 +284,7 @@ export function HomepageSpotlight({
                   </h2>
                   <Link
                     href="/shop?deal=best_deal"
+                    prefetch={false}
                     className="inline-flex items-center gap-1 text-[11px] sm:text-xs font-bold text-[#8A1538] hover:text-[#6e102c] transition-colors group"
                   >
                     <span>{tCommon("viewAll")}</span>
@@ -312,6 +315,7 @@ export function HomepageSpotlight({
                   </h2>
                   <Link
                     href="/shop?deal=featured"
+                    prefetch={false}
                     className="inline-flex items-center gap-1 text-[11px] sm:text-xs font-bold text-[#8A1538] hover:text-[#6e102c] transition-colors group"
                   >
                     <span>{tCommon("viewAll")}</span>

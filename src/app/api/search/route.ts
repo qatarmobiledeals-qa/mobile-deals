@@ -34,13 +34,20 @@ export async function GET(request: NextRequest) {
         .order("created_at", { ascending: false })
         .limit(4);
 
-      return NextResponse.json({
-        products: trending || [],
-        isRelated: true,
-        isTrending: true,
-        directMatchCount: 0,
-        query: "",
-      });
+      return NextResponse.json(
+        {
+          products: trending || [],
+          isRelated: true,
+          isTrending: true,
+          directMatchCount: 0,
+          query: "",
+        },
+        {
+          headers: {
+            "Cache-Control": "public, s-maxage=300, stale-while-revalidate=1800",
+          },
+        }
+      );
     }
 
     const pattern = formatPostgrestIlikePattern(q);
@@ -160,20 +167,34 @@ export async function GET(request: NextRequest) {
         }
       }
 
-      return NextResponse.json({
-        products: [...matchedProducts, ...relatedProducts].slice(0, 4),
-        isRelated: true,
-        directMatchCount,
-        query: q,
-      });
+      return NextResponse.json(
+        {
+          products: [...matchedProducts, ...relatedProducts].slice(0, 4),
+          isRelated: true,
+          directMatchCount,
+          query: q,
+        },
+        {
+          headers: {
+            "Cache-Control": "public, s-maxage=120, stale-while-revalidate=600",
+          },
+        }
+      );
     }
 
-    return NextResponse.json({
-      products: matchedProducts.slice(0, 4),
-      isRelated: false,
-      directMatchCount,
-      query: q,
-    });
+    return NextResponse.json(
+      {
+        products: matchedProducts.slice(0, 4),
+        isRelated: false,
+        directMatchCount,
+        query: q,
+      },
+      {
+        headers: {
+          "Cache-Control": "public, s-maxage=120, stale-while-revalidate=600",
+        },
+      }
+    );
   } catch (err) {
     console.error("API search exception:", err);
     return NextResponse.json({ products: [], isRelated: true, directMatchCount: 0, query: q });

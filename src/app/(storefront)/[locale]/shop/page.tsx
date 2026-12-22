@@ -62,6 +62,27 @@ export default async function ShopPage({
     getTranslations({ locale, namespace: "common" }),
   ]);
 
+  // Strip heavy unused detail-page fields (full descriptions & spec tables) to cut Vercel Fast Origin Transfer
+  const compactProducts = products.map((p) => {
+    const specs = (p.specifications || {}) as Record<string, string>;
+    const cardSpecs: Record<string, string> = {};
+    if (specs.gift_enabled) cardSpecs.gift_enabled = specs.gift_enabled;
+    if (specs.gift_image) cardSpecs.gift_image = specs.gift_image;
+    if (specs.is_preorder) cardSpecs.is_preorder = specs.is_preorder;
+    const primaryImgs = p.product_images?.length
+      ? [p.product_images.find((i) => i.is_primary) || p.product_images[0]]
+      : [];
+    return {
+      ...p,
+      description: null,
+      description_ar: null,
+      specifications: cardSpecs,
+      specifications_ar: null,
+      translation_metadata: null,
+      product_images: primaryImgs,
+    };
+  });
+
   return (
     <div className="min-h-screen flex flex-col bg-white">
       {/* 1. Top Announcement Bar */}
@@ -91,7 +112,7 @@ export default async function ShopPage({
           }
         >
           <ShopCatalogClient
-            initialProducts={products}
+            initialProducts={compactProducts}
             categories={categories}
             brands={brands}
             currency={settings.currency}

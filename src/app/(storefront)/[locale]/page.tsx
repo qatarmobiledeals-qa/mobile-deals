@@ -190,24 +190,58 @@ export default async function HomePage({
       <CategoryGrid categories={categories} />
 
       {/* 7. 3-Column Feature Showcase: New & Trending | Hero Picks | In Focus (CMS Toggleable) */}
-      <HomepageSpotlight
-        newArrivals={newArrivals}
-        trendingProducts={bestSellers}
-        heroDeals={bestDeals.length > 0 ? bestDeals : todayDeals}
-        inFocus={featuredProducts}
-        fallbackProducts={latestProducts}
-        currency={settings.currency}
-        config={settings.homepage_spotlight}
-      />
+      {(() => {
+        const compactForCard = <T extends (typeof latestProducts)[number]>(list: T[]): T[] =>
+          list.map((p) => {
+            const specs = (p.specifications || {}) as Record<string, string>;
+            const cardSpecs: Record<string, string> = {};
+            if (specs.gift_enabled) cardSpecs.gift_enabled = specs.gift_enabled;
+            if (specs.gift_image) cardSpecs.gift_image = specs.gift_image;
+            if (specs.is_preorder) cardSpecs.is_preorder = specs.is_preorder;
+            const primaryImgs = p.product_images?.length
+              ? [p.product_images.find((i) => i.is_primary) || p.product_images[0]]
+              : [];
+            return {
+              ...p,
+              description: null,
+              description_ar: null,
+              specifications: cardSpecs,
+              specifications_ar: null,
+              translation_metadata: null,
+              product_images: primaryImgs,
+            };
+          });
 
-      {/* 8. Best Deals Section (Dynamic — only is_best_deal products, max 10) */}
-      <TodaysDeals products={bestDeals} currency={settings.currency} />
+        const compactNewArrivals = compactForCard(newArrivals);
+        const compactBestSellers = compactForCard(bestSellers);
+        const compactBestDeals = compactForCard(bestDeals);
+        const compactTodayDeals = compactForCard(todayDeals);
+        const compactFeatured = compactForCard(featuredProducts);
+        const compactLatest = compactForCard(latestProducts);
 
-      {/* 7. Featured Products Collection (if any active) */}
-      <FeaturedSection
-        products={featuredProducts}
-        currency={settings.currency}
-      />
+        return (
+          <>
+            <HomepageSpotlight
+              newArrivals={compactNewArrivals}
+              trendingProducts={compactBestSellers}
+              heroDeals={compactBestDeals.length > 0 ? compactBestDeals : compactTodayDeals}
+              inFocus={compactFeatured}
+              fallbackProducts={compactLatest}
+              currency={settings.currency}
+              config={settings.homepage_spotlight}
+            />
+
+            {/* 8. Best Deals Section (Dynamic — only is_best_deal products, max 10) */}
+            <TodaysDeals products={compactBestDeals} currency={settings.currency} />
+
+            {/* 7. Featured Products Collection (if any active) */}
+            <FeaturedSection
+              products={compactFeatured}
+              currency={settings.currency}
+            />
+          </>
+        );
+      })()}
 
       {/* 8. Black Bottom Trust Bar */}
       <TrustBar />

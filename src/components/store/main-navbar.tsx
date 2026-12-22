@@ -617,6 +617,7 @@ export function MainNavbar({ whatsappNumber = "+97455000000", currency = "QAR" }
             {/* Mobile Rewards Icon */}
             <Link
               href="/rewards"
+              prefetch={false}
               className="relative p-1.5 hover:opacity-85 active:scale-95 transition-all"
               title={tNav("rewards")}
               aria-label={tNav("rewards")}
@@ -627,6 +628,7 @@ export function MainNavbar({ whatsappNumber = "+97455000000", currency = "QAR" }
             {/* Mobile Account / Points Icon */}
             <Link
               href="/account"
+              prefetch={false}
               className="relative p-1.5 text-neutral-800 hover:text-[#8A1538] active:scale-95 transition-all"
               title={tNav("account")}
               aria-label={tNav("account")}
@@ -750,6 +752,7 @@ export function MainNavbar({ whatsappNumber = "+97455000000", currency = "QAR" }
             {/* Rewards Store Link */}
             <Link
               href="/rewards"
+              prefetch={false}
               className="relative flex flex-col items-center text-neutral-700 hover:text-[#8A1538] transition-colors p-1"
               title={tNav("rewards")}
             >
@@ -760,6 +763,7 @@ export function MainNavbar({ whatsappNumber = "+97455000000", currency = "QAR" }
             {/* Customer Account / Points Link */}
             <Link
               href="/account"
+              prefetch={false}
               className="relative flex flex-col items-center text-neutral-700 hover:text-[#8A1538] transition-colors p-1"
               title={tNav("account")}
             >

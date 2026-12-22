@@ -112,7 +112,7 @@ export function ProductCard({ product, currency = "QAR", priority = false }: Pro
     <div className="group relative flex flex-col h-full rounded-2xl sm:rounded-3xl bg-white border border-neutral-200/80 shadow-[0_2px_10px_rgba(0,0,0,0.03)] hover:shadow-[0_14px_30px_rgba(0,0,0,0.08)] hover:border-[#8A1538]/25 hover:-translate-y-1 transition-all duration-300 overflow-hidden">
 
       {/* ── Image area with overlaid badge & wishlist ── */}
-      <Link href={`/products/${product.slug}`} className="block relative shrink-0">
+      <Link href={`/products/${product.slug}`} prefetch={false} className="block relative shrink-0">
         <div className="relative w-full aspect-square bg-[#F4F5F7] overflow-hidden">
           {primaryImage ? (
             <Image
@@ -213,6 +213,7 @@ export function ProductCard({ product, currency = "QAR", priority = false }: Pro
         {/* Title — Single line with dots (...) */}
         <Link
           href={`/products/${product.slug}`}
+          prefetch={false}
           className="block group-hover:text-[#8A1538] transition-colors mb-1"
         >
           <h3
@@ -251,6 +252,7 @@ export function ProductCard({ product, currency = "QAR", priority = false }: Pro
         {isPreorder ? (
           <Link
             href={`/products/${product.slug}`}
+            prefetch={false}
             className="w-full py-2 sm:py-2.5 px-3 rounded-xl font-bold text-[11px] sm:text-xs flex items-center justify-center gap-1.5 transition-all shadow-sm bg-[#C8102E] hover:bg-[#a50d26] text-white active:scale-[0.98] hover:shadow-md"
           >
             <Clock className="w-3.5 h-3.5 shrink-0" />
