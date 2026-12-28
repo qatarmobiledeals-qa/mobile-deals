@@ -69,11 +69,54 @@ export async function generateMetadata({
   const canonicalUrl = `${baseUrl}/${locale}/products/${product.slug}`;
 
   const metaTitle = tProduct("metaTitleSuffix", { name });
-  const metaDesc = shortDesc || tProduct("metaDescFallback", { name });
+  const rawShortDesc = shortDesc?.trim() || "";
+  const isDuplicateNameDesc =
+    !rawShortDesc || rawShortDesc.toLowerCase() === name.trim().toLowerCase();
+  const giftSummary = resolvedProduct.displayFreeGift?.trim() || "";
+  const isPreorder = product.specifications?.is_preorder === "true";
+
+  const metaDesc = isDuplicateNameDesc
+    ? isArabic
+      ? `اشترِ ${name} في قطر بسعر ${Number(product.price).toLocaleString()} ريال قطري.${
+          giftSummary ? ` عرض هدية مجانية: ${giftSummary}.` : ""
+        }${isPreorder ? " متاح للطلب المسبق الآن." : ""} توصيل سريع في الدوحة والدفع عند الاستلام.`
+      : `Buy ${name} in Qatar for QAR ${Number(product.price).toLocaleString()}.${
+          giftSummary ? ` Free Offer: ${giftSummary}.` : ""
+        }${isPreorder ? " Pre-Order Now." : ""} Fast Delivery across Doha & Cash on Delivery.`
+    : rawShortDesc;
+
+  const brandName = resolvedProduct.displayBrandName?.trim() || "";
+  const categoryName = resolvedProduct.displayCategoryName?.trim() || "";
+  const seoKeywords = Array.from(
+    new Set(
+      [
+        name,
+        `${name} Qatar`,
+        `${name} price in Qatar`,
+        `${name} Doha`,
+        brandName ? `${brandName} Qatar` : "",
+        categoryName ? `${categoryName} Qatar` : "",
+        giftSummary,
+        isArabic ? "موبايل ديلز قطر" : "Mobile Deals Qatar",
+        isArabic ? "الدفع عند الاستلام قطر" : "Cash on Delivery Qatar",
+      ].filter(Boolean)
+    )
+  );
 
   return {
     title: metaTitle,
     description: metaDesc,
+    keywords: seoKeywords,
+    robots: {
+      index: true,
+      follow: true,
+      googleBot: {
+        index: true,
+        follow: true,
+        "max-image-preview": "large",
+        "max-snippet": -1,
+      },
+    },
     alternates: {
       canonical: canonicalUrl,
       languages: {
@@ -140,7 +183,7 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
   priceValidUntilDate.setFullYear(priceValidUntilDate.getFullYear() + 1);
   const priceValidUntil = priceValidUntilDate.toISOString().slice(0, 10);
 
-  // JSON-LD Structured Data for Google Product Schema
+  // JSON-LD Structured Data for Google Product & Merchant Rich Results
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "Product",
@@ -152,6 +195,10 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
     image: allSchemaImages.length > 0 ? allSchemaImages : primaryImage ? [primaryImage] : [],
     url: productUrl,
     sku: product.id,
+    mpn: product.slug,
+    ...(resolvedProduct.displayCategoryName
+      ? { category: resolvedProduct.displayCategoryName }
+      : {}),
     brand: {
       "@type": "Brand",
       name: resolvedProduct.displayBrandName || tCommon("brandName"),
@@ -169,6 +216,41 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
           ? "https://schema.org/InStock"
           : "https://schema.org/OutOfStock",
       itemCondition: "https://schema.org/NewCondition",
+      shippingDetails: {
+        "@type": "OfferShippingDetails",
+        shippingRate: {
+          "@type": "MonetaryAmount",
+          value: "0",
+          currency: settings.currency || "QAR",
+        },
+        shippingDestination: {
+          "@type": "DefinedRegion",
+          addressCountry: "QA",
+        },
+        deliveryTime: {
+          "@type": "ShippingDeliveryTime",
+          handlingTime: {
+            "@type": "QuantitativeValue",
+            minValue: 0,
+            maxValue: 1,
+            unitCode: "DAY",
+          },
+          transitTime: {
+            "@type": "QuantitativeValue",
+            minValue: 1,
+            maxValue: 2,
+            unitCode: "DAY",
+          },
+        },
+      },
+      hasMerchantReturnPolicy: {
+        "@type": "MerchantReturnPolicy",
+        applicableCountry: "QA",
+        returnPolicyCategory: "https://schema.org/MerchantReturnFiniteReturnWindow",
+        merchantReturnDays: 7,
+        returnMethod: "https://schema.org/ReturnByMail",
+        returnFees: "https://schema.org/FreeReturn",
+      },
       seller: {
         "@type": "Organization",
         name: tCommon("storeNameQatar"),
