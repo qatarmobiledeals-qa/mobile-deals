@@ -716,7 +716,7 @@ describe("Stage 4: Server Pages Contract & Phase 3B Quarantine", () => {
     }
   });
 
-  it("cached catalog pages preserve 24-hour ISR revalidate = 86400", () => {
+  it("cached catalog pages preserve >= 24-hour ISR revalidate (>= 86400)", () => {
     const isrPages = [
       "src/app/(storefront)/[locale]/page.tsx",
       "src/app/(storefront)/[locale]/shop/page.tsx",
@@ -725,7 +725,8 @@ describe("Stage 4: Server Pages Contract & Phase 3B Quarantine", () => {
     ];
     for (const relPath of isrPages) {
       const src = fs.readFileSync(path.join(PROJECT_ROOT, relPath), "utf8");
-      assert.match(src, /export\s+const\s+revalidate\s*=\s*86400\b/, `${relPath} must keep revalidate = 86400`);
+      const m = src.match(/export\s+const\s+revalidate\s*=\s*(\d+)\b/);
+      assert.ok(m && Number(m[1]) >= 86400, `${relPath} must keep revalidate >= 86400`);
     }
   });
 

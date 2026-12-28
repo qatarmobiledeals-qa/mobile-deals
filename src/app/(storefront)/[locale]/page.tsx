@@ -26,9 +26,9 @@ import { TrustBar } from "@/components/store/trust-bar";
 import { Footer } from "@/components/store/footer";
 import { MobileBottomNav } from "@/components/store/mobile-bottom-nav";
 
-// Cached for 24 hours to prevent Vercel ISR write limit exhaustion during ad campaigns.
+// Cached for 7 days to prevent Vercel ISR write limit exhaustion during ad campaigns.
 // Updates occur automatically on admin changes via on-demand revalidatePath.
-export const revalidate = 86400; // 24 hours
+export const revalidate = 604800; // 7 days
 
 export async function generateMetadata({
   params,

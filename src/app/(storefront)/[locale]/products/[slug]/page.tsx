@@ -23,7 +23,7 @@ interface ProductPageProps {
   }>;
 }
 
-export const revalidate = 86400; // 24 hours (protects Vercel CPU & Supabase from Meta Ads traffic spikes)
+export const revalidate = 604800; // 7 days (on-demand revalidated immediately on Admin edits)
 
 export async function generateStaticParams() {
   try {
@@ -129,6 +129,16 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
 
   const baseUrl = "https://mobiledealsqa.com";
   const productUrl = `${baseUrl}/${locale}/products/${product.slug}`;
+  const allSchemaImages = Array.from(
+    new Set(
+      (resolvedProduct.product_images || [])
+        .map((img) => img.image_url)
+        .filter((u): u is string => Boolean(u && u.trim()))
+    )
+  );
+  const priceValidUntilDate = new Date();
+  priceValidUntilDate.setFullYear(priceValidUntilDate.getFullYear() + 1);
+  const priceValidUntil = priceValidUntilDate.toISOString().slice(0, 10);
 
   // JSON-LD Structured Data for Google Product Schema
   const jsonLd = {
@@ -139,7 +149,7 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
       resolvedProduct.displayDescription ||
       resolvedProduct.displayShortDescription ||
       resolvedProduct.displayName,
-    image: primaryImage ? [primaryImage] : [],
+    image: allSchemaImages.length > 0 ? allSchemaImages : primaryImage ? [primaryImage] : [],
     url: productUrl,
     sku: product.id,
     brand: {
@@ -150,7 +160,8 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
       "@type": "Offer",
       url: productUrl,
       priceCurrency: settings.currency || "QAR",
-      price: product.price,
+      price: Number(product.price),
+      priceValidUntil,
       availability:
         product.specifications?.is_preorder === "true"
           ? "https://schema.org/PreOrder"

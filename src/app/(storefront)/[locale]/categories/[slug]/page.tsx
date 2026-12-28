@@ -111,7 +111,7 @@ export async function generateMetadata({ params }: CategoryPageProps): Promise<M
   };
 }
 
-export const revalidate = 86400; // 24 hours (prevents ISR write spikes under Meta ad traffic)
+export const revalidate = 604800; // 7 days (on-demand revalidated on admin changes)
 
 export default async function CategoryDetailPage({ params }: CategoryPageProps) {
   const { locale, slug } = await params;

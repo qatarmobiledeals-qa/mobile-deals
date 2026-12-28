@@ -22,8 +22,15 @@ function revalidateStorefrontPath(path: string) {
 
 function revalidateStorefrontPaths(paths: string[]) {
   const uniquePaths = Array.from(new Set(paths.filter(Boolean)));
+  let shouldRefreshSitemap = false;
   for (const path of uniquePaths) {
     revalidateStorefrontPath(path);
+    if (path.startsWith("/products/") || path.startsWith("/categories/")) {
+      shouldRefreshSitemap = true;
+    }
+  }
+  if (shouldRefreshSitemap) {
+    revalidatePath("/sitemap.xml");
   }
 }
 
